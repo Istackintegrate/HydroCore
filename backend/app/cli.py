@@ -4,6 +4,7 @@
     python -m app.cli create-admin --email you@example.com --name "Your Name"   (password read from a prompt)
     python -m app.cli gen-key
     python -m app.cli openapi > openapi.json
+    python -m app.cli run-jobs        (from cron: overdue invoices, maintenance due, expiring stock)
 """
 
 from __future__ import annotations
@@ -55,6 +56,19 @@ def _create_admin(email: str, name: str) -> int:
     return 0
 
 
+def _run_jobs() -> int:
+    from app.core.context import Ctx, RequestMeta
+    from app.core.ratelimit import SlidingWindowLimiter
+    from app.services import jobs_service
+
+    settings = load_settings()
+    conn = connect(settings.database_path)
+    ctx = Ctx(conn=conn, settings=settings, limiter=SlidingWindowLimiter(), meta=RequestMeta(ip="scheduler"))
+    results = jobs_service.run_all(ctx)
+    print(json.dumps(results))
+    return 1 if "failed" in results.values() else 0
+
+
 def _openapi() -> int:
     from app import create_app
     from app.core.openapi import build_openapi
@@ -74,12 +88,15 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--name", required=True)
     sub.add_parser("gen-key")
     sub.add_parser("openapi")
+    sub.add_parser("run-jobs")
     args = parser.parse_args(argv)
     try:
         if args.command == "migrate":
             return _migrate()
         if args.command == "create-admin":
             return _create_admin(args.email, args.name)
+        if args.command == "run-jobs":
+            return _run_jobs()
         if args.command == "gen-key":
             print(security.SecretBox.generate_key())
             return 0

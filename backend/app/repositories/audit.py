@@ -12,7 +12,7 @@ def add(conn: sqlite3.Connection, values: dict[str, object]) -> int:
 def list_logs(conn: sqlite3.Connection, *, page: int, page_size: int, entity: str | None,
               entity_id: str | None, actor_id: int | None, since: str | None,
               until: str | None) -> tuple[list[Row], int]:
-    where, params = ["1 = 1"], []
+    where, params = ["1 = 1"], list[object]()
     for clause, value in (("entity = ?", entity), ("entity_id = ?", entity_id), ("actor_id = ?", actor_id),
                           ("created_at >= ?", since), ("created_at < ?", until)):
         if value is not None:

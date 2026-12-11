@@ -30,6 +30,11 @@ PERMISSIONS: dict[str, str] = {
     "expenses:read": "View expenses",
     "expenses:write": "Record expenses",
     "finance:read": "View financial summaries and receivables",
+    "distribution:read": "View deliveries, vehicles and drivers",
+    "distribution:write": "Schedule, dispatch and confirm deliveries; record returns",
+    "equipment:read": "View equipment and maintenance history",
+    "equipment:write": "Register equipment and record maintenance and breakdowns",
+    "assistant:use": "Ask the AI business assistant (answers only cover data the user may already see)",
     "users:read": "View staff accounts",
     "users:manage": "Create staff accounts, change roles, deactivate accounts",
     "audit:read": "View the audit log",
@@ -42,7 +47,8 @@ PRIVILEGED: frozenset[str] = frozenset({"users:manage", "security:manage"})
 
 _READ_OPS = {
     "dashboard:read", "materials:read", "suppliers:read", "procurement:read", "products:read",
-    "production:read", "inventory:read", "customers:read", "sales:read",
+    "production:read", "inventory:read", "customers:read", "sales:read", "distribution:read", "equipment:read",
+    "assistant:use",
 }
 
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
@@ -52,15 +58,16 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
     )),
     "storekeeper": ("Raw materials, receiving and stock control", frozenset(_READ_OPS | {
         "materials:write", "stock:issue", "stock:adjust", "procurement:receive", "procurement:write",
+        "suppliers:write",
     })),
     "production_supervisor": ("Plans and records production", frozenset(_READ_OPS | {
-        "production:write", "stock:issue",
+        "production:write", "stock:issue", "equipment:write",
     })),
     "quality_officer": ("Records quality tests and approves batches", frozenset(_READ_OPS | {
         "quality:write", "quality:approve",
     })),
     "sales_officer": ("Sales, customers and payments received", frozenset(_READ_OPS | {
-        "customers:write", "sales:write", "payments:write",
+        "customers:write", "sales:write", "payments:write", "distribution:write",
     })),
     "accountant": ("Finance, expenses and payments", frozenset(_READ_OPS | {
         "expenses:read", "expenses:write", "finance:read", "payments:write", "supplier_payments:write",

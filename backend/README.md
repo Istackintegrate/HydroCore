@@ -1,0 +1,157 @@
+# WATERFLOW AI — Backend
+
+Production, inventory, sales, finance and security-intelligence API for a sachet water factory.
+Python 3.13 · Flask · Pydantic · SQLite (WAL) · PyJWT · pytest.
+
+## Setup
+
+```bash
+cd backend
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt          # add gunicorn for production: pip install gunicorn
+cp .env.example .env                          # then fill in every value
+python -m app.cli gen-key                     # paste into MFA_ENCRYPTION_KEY
+set -a && . ./.env && set +a
+python -m app.cli migrate
+python -m app.cli create-admin --email you@company.ng --name "Your Name"   # password is prompted
+```
+
+## Run
+
+```bash
+flask --app wsgi run --port 8000              # development
+gunicorn -w 1 -b 0.0.0.0:8000 wsgi:app        # production (one worker: see "Known limitations")
+```
+
+The first admin must turn on two-factor authentication (`POST /api/v1/auth/mfa/enroll`, then `/mfa/confirm`)
+and sign in again with a code before creating staff or managing security.
+`REQUIRE_MFA_FOR_PRIVILEGED=true` is the default.
+
+## Test
+
+```bash
+python -m pytest            # 134 tests: unit and integration, each on a fresh database
+python -m mypy app --strict --ignore-missing-imports
+```
+
+## Migrate
+
+Schema changes are numbered SQL files in `app/migrations/` (`0003_description.sql`). `python -m app.cli migrate`
+applies each one once, records it in `schema_migrations`, then syncs the role catalogue from
+`app/core/permissions.py`. Never edit the production schema by hand.
+
+## Scheduled jobs
+
+Run `python -m app.cli run-jobs` hourly from cron. It sends reminders for overdue invoices, service that is due,
+and raw material lots expiring within 30 days. Each reminder is sent once a day (expiry: once a week). A failing
+job is logged, raised as a security event and reported to security staff, and the other jobs still run.
+
+## Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `APP_ENV` | `development`, `test` or `production` (enables HSTS and stricter checks) |
+| `DATABASE_PATH` | SQLite file path |
+| `JWT_SECRET` | ≥ 32 random characters |
+| `JWT_ISSUER`, `ACCESS_TOKEN_MINUTES` (15), `REFRESH_TOKEN_DAYS` (7) | Token settings |
+| `MFA_ENCRYPTION_KEY` | Fernet key that encrypts authenticator secrets at rest |
+| `REQUIRE_MFA_FOR_PRIVILEGED` | Staff and security administration need an MFA session (default `true`) |
+| `CORS_ORIGINS` | Comma-separated exact origins of the frontend; `*` is refused |
+| `PASSWORD_SCRYPT_N` | scrypt cost, power of two, ≥ 32768 in production |
+| `LOGIN_MAX_FAILURES` (5), `LOGIN_WINDOW_MINUTES` (15), `LOCKOUT_MINUTES` (15), `LOGIN_RATE_LIMIT_PER_MINUTE` (10) | Sign-in protection |
+| `LARGE_ADJUSTMENT_VALUE_KOBO` | Stock adjustments and off-hours payments at or above this raise an alert |
+| `BUSINESS_HOURS_START`, `BUSINESS_HOURS_END`, `BUSINESS_UTC_OFFSET_HOURS` | Local business day and hours (Lagos = 1) |
+| `ANTHROPIC_API_KEY` | Optional. Enables AI answers and AI alert summaries; without it the built-in rules answer |
+| `ASSISTANT_MODEL`, `ASSISTANT_TIMEOUT_SECONDS` | AI model and timeout |
+
+The app validates all of these at startup and exits with a clear message if one is missing or invalid.
+
+## API reference
+
+`GET /api/v1/openapi.json` serves an OpenAPI 3.1 document generated from the route declarations; a copy is in
+`openapi.json`. Each operation lists its required permission (`x-required-permission`). Conventions:
+
+- Money is integer **kobo** (₦1 = 100). Quantities are integers in each item's unit. Times are UTC ISO-8601;
+  business dates (production, expense, due date) are local dates.
+- Errors: `{"error": {"code", "message", "details?"}}` with 400/401/403/404/409/422/423/429.
+- Lists: `?page=&page_size=` (max 100) → `{items, page, page_size, total}`.
+- Payments take an `idempotency_key`: retrying the same request never records the money twice.
+
+## How it is built
+
+```
+app/
+  api/           thin handlers: validate, call a service, return a response schema
+  services/      business rules (no Flask objects; testable directly)
+  repositories/  SQL only, always parameterized
+  schemas/       Pydantic request schemas (unknown fields rejected) and response schemas
+  core/          config, errors, logging, db, security, permissions, routing, rate limiting
+  migrations/    numbered SQL
+tests/unit, tests/integration
+```
+
+- **Default deny.** Every route declares a permission. Only login, refresh, `/health` and the OpenAPI
+  document are public.
+- **Stock is a ledger.** Raw materials and finished goods change only through movements (receipt,
+  consumption, issue, sale, return, adjustment, damage). Balances are sums, never overwritten.
+- **Quality gate.** Completing a batch consumes materials. Bags reach sellable stock only when a quality
+  officer approves a batch whose latest test passed. Pass or fail is computed on the server.
+- **Segregation of duties.** A purchase order can't be approved by its creator, and a batch can't be
+  approved by whoever ran it.
+- **Transactions.** Confirming a sale checks stock and credit, removes stock, raises the invoice and records
+  any upfront payment in one transaction, so a failure changes nothing.
+
+## Security intelligence
+
+Every sign-in, permission denial, token problem, role change, stock adjustment and payment is a
+`security_event`. A deterministic rule engine evaluates each event as it is stored, with no external
+service involved:
+
+| Rule | Trigger | Automatic response |
+|---|---|---|
+| BRUTE_FORCE | ≥ 5 failed sign-ins on an account in 15 min | Timed account lock |
+| IP_SPRAY | One address failing on ≥ 5 accounts | Timed IP block |
+| FAIL_THEN_SUCCESS | Sign-in after ≥ 3 failures | Alert only |
+| REFRESH_TOKEN_REUSE | A used refresh token is replayed | All the user's sessions revoked |
+| AUTHZ_DENIED_BURST | ≥ 5 permission denials in 10 min | Alert only |
+| PRIVILEGE_CHANGE / ESCALATION | Any role change; to admin/manager is high | Alert only |
+| LARGE_STOCK_ADJUSTMENT | Adjustment value ≥ threshold | Alert only |
+| ANOMALOUS_STOCK_ADJUSTMENT | z-score ≥ 3 against the item's history | Alert only |
+| OFF_HOURS_LARGE_PAYMENT | Large payment outside business hours | Alert only |
+| RATE_LIMIT_ABUSE | ≥ 3 rate-limit hits from one address in 10 min | Alert only |
+
+Risk scores (0–100 → informational/low/medium/high/critical) add frequency, resource sensitivity, off-hours,
+authorization and privileged-account factors to a base score per rule. Repeat events join the open alert
+rather than creating new ones. High and critical alerts notify everyone with `security:read`. Automated
+responses are temporary and reversible, and each one is logged in `security_actions`. The engine never
+deletes records, permanently disables accounts or changes financial data. Investigators work alerts through
+`open → investigating → resolved/dismissed` with notes and a timeline. `POST /security/alerts/{id}/analysis`
+returns the rule engine's findings and, when an API key is set, an AI summary. The AI receives only the rule,
+scores, event types and timestamps.
+
+## AI business assistant
+
+`POST /api/v1/assistant/ask` answers questions such as "How many bags did we produce today?", "Which
+customers owe us?" and "What should we reorder?". Each answer comes from read-only tools over the real
+tables, and each tool requires the same permission as the matching screen, so the assistant can't reveal
+what the user can't already see. With `ANTHROPIC_API_KEY` set, Claude picks the tools and writes the
+answer; it is offered only the tools the user may use, and a call to any other tool is refused. Without
+a key, or when the AI service fails, a built-in router answers from the same tools. Responses return the
+tool data in `sources`, so every figure can be checked.
+
+## Known limitations and pending configuration
+
+- **Frontend not built yet.** Package installs were blocked in the build environment, so the Next.js +
+  Tailwind + shadcn/ui frontend could not be installed or tested. The API is complete for it to call.
+- **Single process.** SQLite with WAL and the in-memory rate limiter are correct for one server process
+  (gunicorn `-w 1`, threads are fine). To scale out, move to PostgreSQL and a Redis rate limiter.
+- **Hosting.** Serverless platforms (including Vercel functions) have no persistent disk for SQLite. Host
+  the API on a VM or container with a persistent volume (Railway, Render, Fly.io, a VPS), or switch to PostgreSQL.
+- **Backups.** Schedule `sqlite3 waterflow.db ".backup '/backups/waterflow-$(date +%F).db'"` daily and copy
+  the file off the server. Backup failures are not monitored yet.
+- **Email alerts.** Notifications are in-app only; SMTP delivery is not wired yet.
+- **Refunds.** Returns credit only the unpaid part of an invoice. Cash refunds are recorded outside the system.
+- **Quality limits.** pH 6.5–8.5, TDS ≤ 500 mg/L, turbidity ≤ 5 NTU, no coliform. The quality officer must
+  confirm these against the factory's NAFDAC certification (`app/services/quality_rules.py`).
+- **Password hashing** uses scrypt (memory-hard; from the standard library) because bcrypt/argon2 packages
+  could not be installed. Hashes are self-describing, so a later switch to argon2 can rehash at sign-in.

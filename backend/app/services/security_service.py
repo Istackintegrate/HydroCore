@@ -43,6 +43,7 @@ EVENT_SEVERITY: dict[str, str] = {
     "inventory.adjustment": "informational",
     "finance.payment_recorded": "informational",
     "security.account_unlocked": "low",
+    "system.job_failed": "high",
 }
 
 ALERT_TRANSITIONS: dict[str, set[str]] = {

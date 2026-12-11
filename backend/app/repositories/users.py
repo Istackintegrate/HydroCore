@@ -33,7 +33,7 @@ def set_fields(conn: sqlite3.Connection, user_id: int, values: dict[str, object]
 
 def list_users(conn: sqlite3.Connection, *, page: int, page_size: int, role: str | None,
                search: str | None) -> tuple[list[Row], int]:
-    where, params = ["1 = 1"], []
+    where, params = ["1 = 1"], list[object]()
     if role:
         where.append("r.name = ?")
         params.append(role)

@@ -25,7 +25,7 @@ def count_events(conn: sqlite3.Connection, *, event_type: str, since: str, user_
 def list_events(conn: sqlite3.Connection, *, page: int, page_size: int, event_type: str | None,
                 severity: str | None, user_id: int | None, since: str | None,
                 until: str | None) -> tuple[list[Row], int]:
-    where, params = ["1 = 1"], []
+    where, params = ["1 = 1"], list[object]()
     for clause, value in (("event_type = ?", event_type), ("severity = ?", severity), ("user_id = ?", user_id),
                           ("created_at >= ?", since), ("created_at < ?", until)):
         if value is not None:
@@ -60,7 +60,7 @@ def get_alert(conn: sqlite3.Connection, alert_id: int) -> Row | None:
 
 def list_alerts(conn: sqlite3.Connection, *, page: int, page_size: int, status: str | None,
                 risk_level: str | None, since: str | None, until: str | None) -> tuple[list[Row], int]:
-    where, params = ["1 = 1"], []
+    where, params = ["1 = 1"], list[object]()
     for clause, value in (("status = ?", status), ("risk_level = ?", risk_level),
                           ("created_at >= ?", since), ("created_at < ?", until)):
         if value is not None:
