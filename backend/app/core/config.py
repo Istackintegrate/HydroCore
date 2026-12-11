@@ -1,0 +1,117 @@
+"""Application settings, loaded once from environment variables and validated at startup."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+
+class ConfigError(RuntimeError):
+    """Raised when required configuration is missing or invalid. The app refuses to start."""
+
+
+@dataclass(frozen=True)
+class Settings:
+    env: str
+    database_path: str
+    jwt_secret: str
+    jwt_issuer: str
+    access_token_minutes: int
+    refresh_token_days: int
+    mfa_encryption_key: str
+    require_mfa_for_privileged: bool
+    cors_origins: tuple[str, ...]
+    password_scrypt_n: int
+    login_max_failures: int
+    login_window_minutes: int
+    lockout_minutes: int
+    login_rate_limit_per_minute: int
+    large_adjustment_value_kobo: int
+    business_hours_start: int
+    business_hours_end: int
+    business_utc_offset_hours: int
+
+    @property
+    def is_production(self) -> bool:
+        return self.env == "production"
+
+
+def _int(env: Mapping[str, str], name: str, default: int, minimum: int, maximum: int) -> int:
+    raw = env.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ConfigError(f"{name} must be an integer") from exc
+    if not minimum <= value <= maximum:
+        raise ConfigError(f"{name} must be between {minimum} and {maximum}")
+    return value
+
+
+def _bool(env: Mapping[str, str], name: str, default: bool) -> bool:
+    raw = env.get(name)
+    if raw is None or raw == "":
+        return default
+    if raw.lower() in {"1", "true", "yes"}:
+        return True
+    if raw.lower() in {"0", "false", "no"}:
+        return False
+    raise ConfigError(f"{name} must be true or false")
+
+
+def load_settings(env: Mapping[str, str] | None = None) -> Settings:
+    env = os.environ if env is None else env
+
+    app_env = env.get("APP_ENV", "development")
+    if app_env not in {"development", "test", "production"}:
+        raise ConfigError("APP_ENV must be development, test or production")
+
+    jwt_secret = env.get("JWT_SECRET", "")
+    if len(jwt_secret) < 32:
+        raise ConfigError("JWT_SECRET is required and must be at least 32 characters")
+
+    mfa_key = env.get("MFA_ENCRYPTION_KEY", "")
+    if not mfa_key:
+        raise ConfigError("MFA_ENCRYPTION_KEY is required (generate with: python -m app.cli gen-key)")
+
+    database_path = env.get("DATABASE_PATH", "")
+    if not database_path:
+        raise ConfigError("DATABASE_PATH is required")
+
+    origins = tuple(o.strip() for o in env.get("CORS_ORIGINS", "").split(",") if o.strip())
+    if "*" in origins:
+        raise ConfigError("CORS_ORIGINS must list explicit origins; '*' is not allowed")
+
+    scrypt_n = _int(env, "PASSWORD_SCRYPT_N", 2**15, 2**10, 2**20)
+    if scrypt_n & (scrypt_n - 1):
+        raise ConfigError("PASSWORD_SCRYPT_N must be a power of two")
+    if app_env == "production" and scrypt_n < 2**15:
+        raise ConfigError("PASSWORD_SCRYPT_N must be at least 32768 in production")
+
+    start = _int(env, "BUSINESS_HOURS_START", 6, 0, 23)
+    end = _int(env, "BUSINESS_HOURS_END", 20, 1, 24)
+    if start >= end:
+        raise ConfigError("BUSINESS_HOURS_START must be before BUSINESS_HOURS_END")
+
+    return Settings(
+        env=app_env,
+        database_path=database_path,
+        jwt_secret=jwt_secret,
+        jwt_issuer=env.get("JWT_ISSUER", "waterflow-ai"),
+        access_token_minutes=_int(env, "ACCESS_TOKEN_MINUTES", 15, 1, 60),
+        refresh_token_days=_int(env, "REFRESH_TOKEN_DAYS", 7, 1, 30),
+        mfa_encryption_key=mfa_key,
+        require_mfa_for_privileged=_bool(env, "REQUIRE_MFA_FOR_PRIVILEGED", True),
+        cors_origins=origins,
+        password_scrypt_n=scrypt_n,
+        login_max_failures=_int(env, "LOGIN_MAX_FAILURES", 5, 3, 20),
+        login_window_minutes=_int(env, "LOGIN_WINDOW_MINUTES", 15, 1, 1440),
+        lockout_minutes=_int(env, "LOCKOUT_MINUTES", 15, 1, 1440),
+        login_rate_limit_per_minute=_int(env, "LOGIN_RATE_LIMIT_PER_MINUTE", 10, 1, 1000),
+        large_adjustment_value_kobo=_int(env, "LARGE_ADJUSTMENT_VALUE_KOBO", 50_000_00, 1, 10**12),
+        business_hours_start=start,
+        business_hours_end=end,
+        business_utc_offset_hours=_int(env, "BUSINESS_UTC_OFFSET_HOURS", 1, -12, 14),
+    )
