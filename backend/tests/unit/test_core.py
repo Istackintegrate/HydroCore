@@ -14,7 +14,7 @@ from app.services import risk
 from tests.conftest import make_settings
 
 VALID_ENV = {
-    "DATABASE_PATH": "x.db",
+    "DATABASE_URL": "postgresql://u:p@localhost:5432/db",
     "JWT_SECRET": "x" * 40,
     "MFA_ENCRYPTION_KEY": "k",
 }

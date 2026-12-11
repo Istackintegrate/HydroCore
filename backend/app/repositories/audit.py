@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-import sqlite3
+from app.core.db import Conn
 
 from app.repositories.base import Row, insert, paginate
 
 
-def add(conn: sqlite3.Connection, values: dict[str, object]) -> int:
+def add(conn: Conn, values: dict[str, object]) -> int:
     return insert(conn, "audit_logs", values)
 
 
-def list_logs(conn: sqlite3.Connection, *, page: int, page_size: int, entity: str | None,
+def list_logs(conn: Conn, *, page: int, page_size: int, entity: str | None,
               entity_id: str | None, actor_id: int | None, since: str | None,
               until: str | None) -> tuple[list[Row], int]:
     where, params = ["1 = 1"], list[object]()

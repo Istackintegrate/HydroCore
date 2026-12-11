@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import sqlite3
+from app.core.db import Conn
 
 from app.repositories.base import Row, all_rows, insert, one, paginate, scalar, update
 
@@ -10,21 +10,21 @@ _CUSTOMER_SELECT = """c.id, c.name, c.business_name, c.phone, c.email, c.address
       AS outstanding_kobo"""
 
 
-def get_customer(conn: sqlite3.Connection, customer_id: int) -> Row | None:
+def get_customer(conn: Conn, customer_id: int) -> Row | None:
     return one(conn, f"SELECT {_CUSTOMER_SELECT} FROM customers c WHERE c.id = ?", (customer_id,))
 
 
-def create_customer(conn: sqlite3.Connection, values: dict[str, object]) -> int:
+def create_customer(conn: Conn, values: dict[str, object]) -> int:
     return insert(conn, "customers", values)
 
 
-def update_customer(conn: sqlite3.Connection, customer_id: int, values: dict[str, object]) -> None:
+def update_customer(conn: Conn, customer_id: int, values: dict[str, object]) -> None:
     update(conn, "customers", customer_id, values, {
         "name", "business_name", "phone", "email", "address", "customer_type", "credit_limit_kobo",
         "is_active", "updated_at"})
 
 
-def list_customers(conn: sqlite3.Connection, *, page: int, page_size: int, search: str | None,
+def list_customers(conn: Conn, *, page: int, page_size: int, search: str | None,
                    with_balance: bool) -> tuple[list[Row], int]:
     where, params = ["1 = 1"], list[object]()
     if search:
@@ -38,49 +38,49 @@ def list_customers(conn: sqlite3.Connection, *, page: int, page_size: int, searc
                     params=params, order_by="name", page=page, page_size=page_size)
 
 
-def set_customer_price(conn: sqlite3.Connection, customer_id: int, product_id: int, price: int) -> None:
+def set_customer_price(conn: Conn, customer_id: int, product_id: int, price: int) -> None:
     conn.execute("INSERT INTO customer_prices (customer_id, product_id, price_per_bag_kobo) VALUES (?, ?, ?) "
                  "ON CONFLICT(customer_id, product_id) DO UPDATE SET price_per_bag_kobo = excluded.price_per_bag_kobo",
                  (customer_id, product_id, price))
 
 
-def customer_prices(conn: sqlite3.Connection, customer_id: int) -> list[Row]:
+def customer_prices(conn: Conn, customer_id: int) -> list[Row]:
     return all_rows(conn, "SELECT cp.product_id, p.name AS product_name, cp.price_per_bag_kobo "
                           "FROM customer_prices cp JOIN products p ON p.id = cp.product_id "
                           "WHERE cp.customer_id = ? ORDER BY p.name", (customer_id,))
 
 
-def customer_price(conn: sqlite3.Connection, customer_id: int, product_id: int) -> int | None:
+def customer_price(conn: Conn, customer_id: int, product_id: int) -> int | None:
     value = scalar(conn, "SELECT price_per_bag_kobo FROM customer_prices WHERE customer_id = ? AND product_id = ?",
                    (customer_id, product_id))
     return None if value is None else int(value)
 
 
-def customer_invoices(conn: sqlite3.Connection, customer_id: int) -> list[Row]:
+def customer_invoices(conn: Conn, customer_id: int) -> list[Row]:
     return all_rows(conn, "SELECT id, invoice_number, order_id, total_kobo, amount_paid_kobo, status, due_date, "
                           "created_at FROM invoices WHERE customer_id = ? ORDER BY id", (customer_id,))
 
 
-def customer_payments(conn: sqlite3.Connection, customer_id: int) -> list[Row]:
+def customer_payments(conn: Conn, customer_id: int) -> list[Row]:
     return all_rows(conn, "SELECT id, receipt_number, invoice_id, amount_kobo, method, reference, created_at "
                           "FROM payments WHERE customer_id = ? ORDER BY id", (customer_id,))
 
 
 # ---------------- orders ----------------
 
-def create_order(conn: sqlite3.Connection, values: dict[str, object]) -> int:
+def create_order(conn: Conn, values: dict[str, object]) -> int:
     return insert(conn, "sales_orders", values)
 
 
-def add_order_line(conn: sqlite3.Connection, values: dict[str, object]) -> int:
+def add_order_line(conn: Conn, values: dict[str, object]) -> int:
     return insert(conn, "sales_order_lines", values)
 
 
-def update_order(conn: sqlite3.Connection, order_id: int, values: dict[str, object]) -> None:
+def update_order(conn: Conn, order_id: int, values: dict[str, object]) -> None:
     update(conn, "sales_orders", order_id, values, {"status", "confirmed_by", "confirmed_at", "updated_at"})
 
 
-def get_order(conn: sqlite3.Connection, order_id: int) -> Row | None:
+def get_order(conn: Conn, order_id: int) -> Row | None:
     order = one(conn, "SELECT o.*, c.name AS customer_name FROM sales_orders o "
                       "LEFT JOIN customers c ON c.id = o.customer_id WHERE o.id = ?", (order_id,))
     if order is not None:
@@ -92,7 +92,7 @@ def get_order(conn: sqlite3.Connection, order_id: int) -> Row | None:
     return order
 
 
-def list_orders(conn: sqlite3.Connection, *, page: int, page_size: int, status: str | None,
+def list_orders(conn: Conn, *, page: int, page_size: int, status: str | None,
                 customer_id: int | None, channel: str | None) -> tuple[list[Row], int]:
     where, params = ["1 = 1"], list[object]()
     for clause, value in (("o.status = ?", status), ("o.customer_id = ?", customer_id), ("o.channel = ?", channel)):
@@ -108,15 +108,15 @@ def list_orders(conn: sqlite3.Connection, *, page: int, page_size: int, status: 
 
 # ---------------- invoices and payments ----------------
 
-def create_invoice(conn: sqlite3.Connection, values: dict[str, object]) -> int:
+def create_invoice(conn: Conn, values: dict[str, object]) -> int:
     return insert(conn, "invoices", values)
 
 
-def get_invoice(conn: sqlite3.Connection, invoice_id: int) -> Row | None:
+def get_invoice(conn: Conn, invoice_id: int) -> Row | None:
     return one(conn, "SELECT * FROM invoices WHERE id = ?", (invoice_id,))
 
 
-def apply_payment_to_invoice(conn: sqlite3.Connection, invoice_id: int, amount: int, now: str) -> None:
+def apply_payment_to_invoice(conn: Conn, invoice_id: int, amount: int, now: str) -> None:
     conn.execute("""
         UPDATE invoices SET amount_paid_kobo = amount_paid_kobo + ?,
                status = CASE WHEN amount_paid_kobo + ? >= total_kobo THEN 'paid' ELSE 'partially_paid' END,
@@ -124,7 +124,7 @@ def apply_payment_to_invoice(conn: sqlite3.Connection, invoice_id: int, amount: 
         WHERE id = ?""", (amount, amount, now, invoice_id))
 
 
-def list_invoices(conn: sqlite3.Connection, *, page: int, page_size: int, status: str | None,
+def list_invoices(conn: Conn, *, page: int, page_size: int, status: str | None,
                   customer_id: int | None, overdue_on: str | None) -> tuple[list[Row], int]:
     where, params = ["1 = 1"], list[object]()
     if status:
@@ -142,17 +142,17 @@ def list_invoices(conn: sqlite3.Connection, *, page: int, page_size: int, status
                     params=params, order_by="i.id DESC", page=page, page_size=page_size)
 
 
-def payment_by_key(conn: sqlite3.Connection, key: str) -> Row | None:
+def payment_by_key(conn: Conn, key: str) -> Row | None:
     return one(conn, "SELECT * FROM payments WHERE idempotency_key = ?", (key,))
 
 
-def add_payment(conn: sqlite3.Connection, values: dict[str, object]) -> int:
+def add_payment(conn: Conn, values: dict[str, object]) -> int:
     return insert(conn, "payments", values)
 
 
-def get_payment(conn: sqlite3.Connection, payment_id: int) -> Row | None:
+def get_payment(conn: Conn, payment_id: int) -> Row | None:
     return one(conn, "SELECT * FROM payments WHERE id = ?", (payment_id,))
 
 
-def total_receivables(conn: sqlite3.Connection) -> int:
+def total_receivables(conn: Conn) -> int:
     return int(scalar(conn, "SELECT COALESCE(SUM(total_kobo - amount_paid_kobo), 0) FROM invoices") or 0)

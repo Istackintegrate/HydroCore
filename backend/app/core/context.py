@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import sqlite3
+from app.core.db import Conn
 from dataclasses import dataclass
 
 from app.core.config import Settings
@@ -32,7 +32,7 @@ class RequestMeta:
 
 @dataclass
 class Ctx:
-    conn: sqlite3.Connection
+    conn: Conn
     settings: Settings
     limiter: SlidingWindowLimiter
     meta: RequestMeta

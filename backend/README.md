@@ -1,7 +1,7 @@
 # WATERFLOW AI — Backend
 
 Production, inventory, sales, finance and security-intelligence API for a sachet water factory.
-Python 3.13 · Flask · Pydantic · SQLite (WAL) · PyJWT · pytest.
+Python 3.13 · Flask · Pydantic · PostgreSQL (psycopg 3, Neon-ready) · PyJWT · pytest.
 
 ## Setup
 
@@ -51,7 +51,7 @@ job is logged, raised as a security event and reported to security staff, and th
 | Variable | Purpose |
 |---|---|
 | `APP_ENV` | `development`, `test` or `production` (enables HSTS and stricter checks) |
-| `DATABASE_PATH` | SQLite file path |
+| `DATABASE_URL` | PostgreSQL connection string (Neon: use the pooled URL) |
 | `JWT_SECRET` | ≥ 32 random characters |
 | `JWT_ISSUER`, `ACCESS_TOKEN_MINUTES` (15), `REFRESH_TOKEN_DAYS` (7) | Token settings |
 | `MFA_ENCRYPTION_KEY` | Fernet key that encrypts authenticator secrets at rest |
@@ -143,12 +143,14 @@ tool data in `sources`, so every figure can be checked.
 ## Known limitations and pending configuration
 
 - **Frontend.** Lives in `../frontend` and reaches this API through its own server-side proxy. Set `TRUSTED_PROXY_COUNT=1` and `CORS_ORIGINS` to match.
-- **Single process.** SQLite with WAL and the in-memory rate limiter are correct for one server process
-  (gunicorn `-w 1`, threads are fine). To scale out, move to PostgreSQL and a Redis rate limiter.
-- **Hosting.** Serverless platforms (including Vercel functions) have no persistent disk for SQLite. Host
-  the API on a VM or container with a persistent volume (Railway, Render, Fly.io, a VPS), or switch to PostgreSQL.
-- **Backups.** Schedule `sqlite3 waterflow.db ".backup '/backups/waterflow-$(date +%F).db'"` daily and copy
-  the file off the server. Backup failures are not monitored yet.
+- **Rate limiter.** The login/abuse limiter is in memory per instance. Account lockout is stored in the database
+  and holds across instances; for strict global limits move the limiter to Redis.
+- **Hosting.** Deploys to Vercel as a Python function (`api/index.py`, `vercel.json`) with Neon PostgreSQL.
+  Set `DATABASE_URL` (Neon pooled URL), `JWT_SECRET`, `MFA_ENCRYPTION_KEY`, `CORS_ORIGINS`, `TRUSTED_PROXY_COUNT=1`,
+  `APP_ENV=production`. Migrations run on cold start. Hourly jobs (`python -m app.cli run-jobs`) need a scheduler.
+- **Tests.** Run against a real PostgreSQL (`TEST_DATABASE_URL`, default `postgresql://postgres@127.0.0.1:55432/postgres`);
+  each test gets its own schema.
+- **Backups.** Use Neon point-in-time restore / branching. Backup failures are not monitored yet.
 - **Email alerts.** Notifications are in-app only; SMTP delivery is not wired yet.
 - **Refunds.** Returns credit only the unpaid part of an invoice. Cash refunds are recorded outside the system.
 - **Quality limits.** pH 6.5–8.5, TDS ≤ 500 mg/L, turbidity ≤ 5 NTU, no coliform. The quality officer must

@@ -14,7 +14,7 @@ class ConfigError(RuntimeError):
 @dataclass(frozen=True)
 class Settings:
     env: str
-    database_path: str
+    database_url: str
     jwt_secret: str
     jwt_issuer: str
     access_token_minutes: int
@@ -35,6 +35,7 @@ class Settings:
     assistant_model: str = "claude-sonnet-5-5"
     assistant_timeout_seconds: int = 30
     trusted_proxy_count: int = 0
+    db_schema: str | None = None
 
     @property
     def is_production(self) -> bool:
@@ -80,9 +81,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     if not mfa_key:
         raise ConfigError("MFA_ENCRYPTION_KEY is required (generate with: python -m app.cli gen-key)")
 
-    database_path = env.get("DATABASE_PATH", "")
-    if not database_path:
-        raise ConfigError("DATABASE_PATH is required")
+    database_url = env.get("DATABASE_URL", "")
+    if not database_url.startswith(("postgres://", "postgresql://")):
+        raise ConfigError("DATABASE_URL is required and must be a PostgreSQL connection string")
 
     origins = tuple(o.strip() for o in env.get("CORS_ORIGINS", "").split(",") if o.strip())
     if "*" in origins:
@@ -101,7 +102,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
 
     return Settings(
         env=app_env,
-        database_path=database_path,
+        database_url=database_url,
         jwt_secret=jwt_secret,
         jwt_issuer=env.get("JWT_ISSUER", "waterflow-ai"),
         access_token_minutes=_int(env, "ACCESS_TOKEN_MINUTES", 15, 1, 60),
@@ -122,4 +123,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         assistant_model=env.get("ASSISTANT_MODEL", "claude-sonnet-5-5"),
         assistant_timeout_seconds=_int(env, "ASSISTANT_TIMEOUT_SECONDS", 30, 5, 120),
         trusted_proxy_count=_int(env, "TRUSTED_PROXY_COUNT", 0, 0, 5),
+        db_schema=env.get("DB_SCHEMA") or None,
     )

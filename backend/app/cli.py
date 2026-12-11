@@ -17,14 +17,14 @@ import sys
 from app.core import security
 from app.core.clock import now_iso
 from app.core.config import ConfigError, load_settings
-from app.core.db import connect
+from app.core.db import connect, transaction
 from app.core.migrate import migrate
 from app.repositories import users as users_repo
 
 
 def _migrate() -> int:
     settings = load_settings()
-    conn = connect(settings.database_path)
+    conn = connect(settings.database_url, settings.db_schema)
     applied = migrate(conn)
     print(f"Applied: {', '.join(applied) if applied else 'nothing new'}")
     return 0
@@ -32,7 +32,7 @@ def _migrate() -> int:
 
 def _create_admin(email: str, name: str) -> int:
     settings = load_settings()
-    conn = connect(settings.database_path)
+    conn = connect(settings.database_url, settings.db_schema)
     migrate(conn)
     if users_repo.get_by_email(conn, email):
         print("A user with that email already exists.", file=sys.stderr)
@@ -47,11 +47,10 @@ def _create_admin(email: str, name: str) -> int:
     role = users_repo.role_by_name(conn, "admin")
     assert role is not None
     now = now_iso()
-    conn.execute("BEGIN IMMEDIATE")
-    users_repo.create(conn, {"email": email, "full_name": name, "role_id": role["id"],
-                             "password_hash": security.hash_password(password, settings.password_scrypt_n),
-                             "created_at": now, "updated_at": now})
-    conn.execute("COMMIT")
+    with transaction(conn):
+        users_repo.create(conn, {"email": email, "full_name": name, "role_id": role["id"],
+                                 "password_hash": security.hash_password(password, settings.password_scrypt_n),
+                                 "created_at": now, "updated_at": now})
     print(f"Administrator {email} created. Enable two-factor authentication after the first sign-in.")
     return 0
 
@@ -62,7 +61,7 @@ def _run_jobs() -> int:
     from app.services import jobs_service
 
     settings = load_settings()
-    conn = connect(settings.database_path)
+    conn = connect(settings.database_url, settings.db_schema)
     ctx = Ctx(conn=conn, settings=settings, limiter=SlidingWindowLimiter(), meta=RequestMeta(ip="scheduler"))
     results = jobs_service.run_all(ctx)
     print(json.dumps(results))

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import itertools
+import os
+import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -15,7 +17,7 @@ from app.core import security
 from app.core.clock import now_iso
 from app.core.config import Settings, load_settings
 from app.core.context import Ctx, RequestMeta
-from app.core.db import connect
+from app.core.db import connect, transaction
 from app.core.migrate import migrate
 from app.core.ratelimit import SlidingWindowLimiter
 from app.repositories import users as users_repo
@@ -24,10 +26,15 @@ TEST_PASSWORD = "Correct-horse-42"
 _seq = itertools.count(1)
 
 
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres@127.0.0.1:55432/postgres")
+
+
 def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
+    """Each test gets its own schema in the test database, so tests never see each other's rows."""
     base = load_settings({
         "APP_ENV": "test",
-        "DATABASE_PATH": str(tmp_path / "test.db"),
+        "DATABASE_URL": TEST_DATABASE_URL,
+        "DB_SCHEMA": f"t_{uuid.uuid4().hex[:12]}",
         "JWT_SECRET": "test-secret-that-is-long-enough-for-hs256-0123456789",
         "MFA_ENCRYPTION_KEY": security.SecretBox.generate_key(),
         "PASSWORD_SCRYPT_N": "1024",
@@ -42,13 +49,20 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
-    return make_settings(tmp_path)
+def settings(tmp_path: Path) -> Iterator[Settings]:
+    s = make_settings(tmp_path)
+    yield s
+    admin = connect(s.database_url)
+    admin.raw.execute(f'DROP SCHEMA IF EXISTS "{s.db_schema}" CASCADE')
+    admin.close()
 
 
 @pytest.fixture
 def app(settings: Settings) -> Flask:
-    conn = connect(settings.database_path)
+    conn = connect(settings.database_url)
+    conn.raw.execute(f'CREATE SCHEMA "{settings.db_schema}"')
+    conn.close()
+    conn = connect(settings.database_url, settings.db_schema)
     migrate(conn)
     conn.close()
     return create_app(settings)
@@ -61,7 +75,7 @@ def client(app: Flask) -> FlaskClient:
 
 @pytest.fixture
 def db(settings: Settings, app: Flask) -> Iterator[Any]:
-    conn = connect(settings.database_path)
+    conn = connect(settings.database_url, settings.db_schema)
     yield conn
     conn.close()
 
@@ -87,13 +101,12 @@ def make_user(db: Any, settings: Settings) -> Callable[..., TestUser]:
         role_row = users_repo.role_by_name(db, role)
         assert role_row is not None, role
         now = now_iso()
-        db.execute("BEGIN IMMEDIATE")
-        user_id = users_repo.create(db, {
-            "email": email, "full_name": f"{role.title()} User", "role_id": role_row["id"],
-            "password_hash": security.hash_password(password, settings.password_scrypt_n),
-            "created_at": now, "updated_at": now,
-        })
-        db.execute("COMMIT")
+        with transaction(db):
+            user_id = users_repo.create(db, {
+                "email": email, "full_name": f"{role.title()} User", "role_id": role_row["id"],
+                "password_hash": security.hash_password(password, settings.password_scrypt_n),
+                "created_at": now, "updated_at": now,
+            })
         return TestUser(user_id, email, password, role)
 
     return _make

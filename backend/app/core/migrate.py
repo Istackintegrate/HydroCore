@@ -2,47 +2,52 @@
 
 from __future__ import annotations
 
+from app.core.db import Conn
 import re
-import sqlite3
 from pathlib import Path
 
+from app.core.clock import now_iso
+from app.core.db import WRITE_LOCK_KEY, Conn, transaction
 from app.core.permissions import ROLES
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 _VERSION_RE = re.compile(r"^\d{4}_[a-z0-9_]+$")
 
 
-def applied_versions(conn: sqlite3.Connection) -> set[str]:
+def applied_versions(conn: Conn) -> set[str]:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)"
     )
     return {row[0] for row in conn.execute("SELECT version FROM schema_migrations")}
 
 
-def migrate(conn: sqlite3.Connection) -> list[str]:
-    done = applied_versions(conn)
-    newly_applied: list[str] = []
-    for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
-        version = path.stem
-        if not _VERSION_RE.match(version):
-            raise RuntimeError(f"Bad migration file name: {path.name}")
-        if version in done:
-            continue
-        script = path.read_text(encoding="utf-8")
-        # executescript commits on its own; the version row is written in the same script.
-        conn.executescript(
-            "BEGIN;\n" + script +
-            f"\nINSERT INTO schema_migrations (version, applied_at) "
-            f"VALUES ('{version}', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));\nCOMMIT;"
-        )
-        newly_applied.append(version)
-    sync_roles(conn)
-    return newly_applied
-
-
-def sync_roles(conn: sqlite3.Connection) -> None:
-    conn.execute("BEGIN IMMEDIATE")
+def migrate(conn: Conn) -> list[str]:
+    # One migrator at a time (several serverless instances may start together).
+    conn.raw.execute("SELECT pg_advisory_lock(%s)", [WRITE_LOCK_KEY + 1])
     try:
+        done = applied_versions(conn)
+        newly_applied: list[str] = []
+        for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+            version = path.stem
+            if not _VERSION_RE.match(version):
+                raise RuntimeError(f"Bad migration file name: {path.name}")
+            if version in done:
+                continue
+            script = path.read_text(encoding="utf-8")
+            with transaction(conn):
+                conn.script(script)
+                conn.execute(
+                    "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", (version, now_iso())
+                )
+            newly_applied.append(version)
+        sync_roles(conn)
+        return newly_applied
+    finally:
+        conn.raw.execute("SELECT pg_advisory_unlock(%s)", [WRITE_LOCK_KEY + 1])
+
+
+def sync_roles(conn: Conn) -> None:
+    with transaction(conn):
         for name, (description, perms) in ROLES.items():
             conn.execute(
                 "INSERT INTO roles (name, description) VALUES (?, ?) "
@@ -55,7 +60,3 @@ def sync_roles(conn: sqlite3.Connection) -> None:
                 "INSERT INTO role_permissions (role_id, permission) VALUES (?, ?)",
                 [(role_id, p) for p in sorted(perms)],
             )
-    except BaseException:
-        conn.execute("ROLLBACK")
-        raise
-    conn.execute("COMMIT")

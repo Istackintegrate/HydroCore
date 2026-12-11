@@ -68,7 +68,7 @@ def run_all(ctx: Ctx) -> dict[str, int | str]:
         except Exception as exc:  # noqa: BLE001 - one failing job must not stop the rest
             log.exception("job_failed", extra={"fields": {"job": name}})
             if ctx.conn.in_transaction:
-                ctx.conn.execute("ROLLBACK")
+                ctx.conn.rollback()
             security_service.record_event(ctx, "system.job_failed", resource="system",
                                           details={"job": name, "error": type(exc).__name__})
             notification_service.notify_permission_holders(
