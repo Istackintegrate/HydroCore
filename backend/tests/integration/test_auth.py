@@ -225,3 +225,25 @@ def test_cors_allows_only_configured_origins(client: Any) -> None:
 def test_unknown_route_uses_error_shape(client: Any) -> None:
     resp = client.get("/api/v1/nope")
     assert resp.status_code == 404 and error_code(resp) == "NOT_FOUND"
+
+
+def test_trusted_proxy_count_reads_forwarded_address(tmp_path):
+    from dataclasses import replace
+
+    from flask import request
+
+    from app import create_app
+    from tests.conftest import make_settings
+
+    settings = replace(make_settings(tmp_path), trusted_proxy_count=1)
+    app = create_app(settings)
+
+    @app.get("/_ip")
+    def _ip() -> str:
+        return str(request.remote_addr)
+
+    c = app.test_client()
+    assert c.get("/_ip", headers={"X-Forwarded-For": "203.0.113.9"}).get_data(as_text=True) == "203.0.113.9"
+    # With one trusted proxy only the last hop counts, so a spoofed first entry is ignored.
+    spoof = c.get("/_ip", headers={"X-Forwarded-For": "6.6.6.6, 203.0.113.9"}).get_data(as_text=True)
+    assert spoof == "203.0.113.9"

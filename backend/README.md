@@ -30,7 +30,7 @@ and sign in again with a code before creating staff or managing security.
 ## Test
 
 ```bash
-python -m pytest            # 134 tests: unit and integration, each on a fresh database
+python -m pytest            # 135 tests: unit and integration, each on a fresh database
 python -m mypy app --strict --ignore-missing-imports
 ```
 
@@ -57,6 +57,7 @@ job is logged, raised as a security event and reported to security staff, and th
 | `MFA_ENCRYPTION_KEY` | Fernet key that encrypts authenticator secrets at rest |
 | `REQUIRE_MFA_FOR_PRIVILEGED` | Staff and security administration need an MFA session (default `true`) |
 | `CORS_ORIGINS` | Comma-separated exact origins of the frontend; `*` is refused |
+| `TRUSTED_PROXY_COUNT` | Reverse proxies in front of the API that set `X-Forwarded-For` (default 0; the Next.js frontend counts as 1) |
 | `PASSWORD_SCRYPT_N` | scrypt cost, power of two, ≥ 32768 in production |
 | `LOGIN_MAX_FAILURES` (5), `LOGIN_WINDOW_MINUTES` (15), `LOCKOUT_MINUTES` (15), `LOGIN_RATE_LIMIT_PER_MINUTE` (10) | Sign-in protection |
 | `LARGE_ADJUSTMENT_VALUE_KOBO` | Stock adjustments and off-hours payments at or above this raise an alert |
@@ -141,8 +142,7 @@ tool data in `sources`, so every figure can be checked.
 
 ## Known limitations and pending configuration
 
-- **Frontend not built yet.** Package installs were blocked in the build environment, so the Next.js +
-  Tailwind + shadcn/ui frontend could not be installed or tested. The API is complete for it to call.
+- **Frontend.** Lives in `../frontend` and reaches this API through its own server-side proxy. Set `TRUSTED_PROXY_COUNT=1` and `CORS_ORIGINS` to match.
 - **Single process.** SQLite with WAL and the in-memory rate limiter are correct for one server process
   (gunicorn `-w 1`, threads are fine). To scale out, move to PostgreSQL and a Redis rate limiter.
 - **Hosting.** Serverless platforms (including Vercel functions) have no persistent disk for SQLite. Host

@@ -1,0 +1,60 @@
+export interface NavItem {
+  href: string;
+  label: string;
+  /** The user needs at least one of these permissions to see the item. */
+  any: string[];
+}
+
+export interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+export const NAV: NavGroup[] = [
+  { title: "Overview", items: [{ href: "/dashboard", label: "Dashboard", any: ["dashboard:read"] }, { href: "/assistant", label: "AI assistant", any: ["assistant:use"] }] },
+  {
+    title: "Stock",
+    items: [
+      { href: "/materials", label: "Raw materials", any: ["materials:read"] },
+      { href: "/suppliers", label: "Suppliers", any: ["suppliers:read"] },
+      { href: "/purchase-orders", label: "Purchase orders", any: ["procurement:read"] },
+      { href: "/finished-goods", label: "Finished goods", any: ["inventory:read"] },
+    ],
+  },
+  {
+    title: "Production",
+    items: [
+      { href: "/production", label: "Batches and quality", any: ["production:read"] },
+      { href: "/products", label: "Products", any: ["products:read"] },
+      { href: "/equipment", label: "Equipment", any: ["equipment:read"] },
+    ],
+  },
+  {
+    title: "Sales",
+    items: [
+      { href: "/customers", label: "Customers", any: ["customers:read"] },
+      { href: "/sales-orders", label: "Sales orders", any: ["sales:read"] },
+      { href: "/invoices", label: "Invoices", any: ["sales:read"] },
+      { href: "/deliveries", label: "Deliveries", any: ["distribution:read"] },
+    ],
+  },
+  {
+    title: "Finance",
+    items: [
+      { href: "/finance", label: "Summary and debtors", any: ["finance:read"] },
+      { href: "/expenses", label: "Expenses", any: ["expenses:read"] },
+    ],
+  },
+  {
+    title: "Administration",
+    items: [
+      { href: "/security", label: "Security centre", any: ["security:read"] },
+      { href: "/users", label: "Staff", any: ["users:read"] },
+      { href: "/audit", label: "Audit log", any: ["audit:read"] },
+    ],
+  },
+];
+
+export function visibleNav(can: (p: string) => boolean): NavGroup[] {
+  return NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.any.some(can)) })).filter((g) => g.items.length > 0);
+}

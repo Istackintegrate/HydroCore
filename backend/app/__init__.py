@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from flask import Flask, Response, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.core.config import Settings, load_settings
 from app.core.db import close_conn
@@ -30,6 +31,9 @@ def create_app(settings: Settings | None = None) -> Flask:
     app.config["MAX_CONTENT_LENGTH"] = 1 * 1024 * 1024
     app.config["JSON_SORT_KEYS"] = False
     app.extensions["limiter"] = SlidingWindowLimiter()
+    if settings.trusted_proxy_count:
+        # Read the client address from X-Forwarded-For, trusting only this many proxies in front of the API.
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=settings.trusted_proxy_count)  # type: ignore[method-assign]
 
     install_request_logging(app)
     register_error_handlers(app)

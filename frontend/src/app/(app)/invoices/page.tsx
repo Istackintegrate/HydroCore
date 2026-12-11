@@ -1,0 +1,67 @@
+"use client";
+
+import { useState } from "react";
+
+import { FormModal } from "@/components/form";
+import { StatusBadge } from "@/components/status";
+import { Button, Card, Empty, ErrorNote, PageHeader, Pager, Select, Spinner, Table } from "@/components/ui";
+import { post, type Page } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { formatDate, formatKobo, newIdempotencyKey, titleCase } from "@/lib/format";
+import { useGet } from "@/lib/hooks";
+
+interface Invoice { id: number; invoice_number: string; customer_name: string | null; total_kobo: number; amount_paid_kobo: number; status: string; due_date: string }
+
+export default function InvoicesPage() {
+  const { can } = useAuth();
+  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState("");
+  const [paying, setPaying] = useState<Invoice | null>(null);
+  // Fresh key per dialog: retrying one submission can never record the money twice.
+  const [key, setKey] = useState("");
+  const { data, error, loading, reload } = useGet<Page<Invoice>>("invoices", { page, page_size: 25, status: filter === "overdue" ? "" : filter, overdue: filter === "overdue" ? true : undefined });
+  const today = new Date().toISOString().slice(0, 10);
+
+  return (
+    <>
+      <PageHeader title="Invoices" subtitle="Raised when an order is confirmed. Record payments against them." />
+      <Card>
+        <div className="mb-3 max-w-xs">
+          <Select aria-label="Filter invoices" value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }}>
+            <option value="">All invoices</option>
+            <option value="overdue">Overdue</option>
+            {["unpaid", "partially_paid", "paid"].map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}
+          </Select>
+        </div>
+        {error ? <ErrorNote error={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.items.length ? <Empty>No invoices found.</Empty> : (
+          <>
+            <Table rows={data.items} rowKey={(i) => i.id} columns={[
+              { header: "Invoice", cell: (i) => <span className="font-medium">{i.invoice_number}</span> },
+              { header: "Customer", cell: (i) => i.customer_name ?? "Walk-in" },
+              { header: "Due", cell: (i) => <span className={i.status !== "paid" && i.due_date < today ? "font-medium text-red-600" : ""}>{formatDate(i.due_date)}</span> },
+              { header: "Total", align: "right", cell: (i) => formatKobo(i.total_kobo) },
+              { header: "Paid", align: "right", cell: (i) => formatKobo(i.amount_paid_kobo) },
+              { header: "Balance", align: "right", cell: (i) => formatKobo(i.total_kobo - i.amount_paid_kobo) },
+              { header: "Status", cell: (i) => <StatusBadge status={i.status} /> },
+              { header: "", cell: (i) => (can("payments:write") && i.status !== "paid" ? <Button variant="secondary" onClick={() => { setKey(newIdempotencyKey()); setPaying(i); }}>Record payment</Button> : null) },
+            ]} />
+            <Pager page={data.page} pageSize={data.page_size} total={data.total} onPage={setPage} />
+          </>
+        )}
+      </Card>
+      {paying ? (
+        <FormModal
+          title={`Payment for ${paying.invoice_number}`}
+          intro={`Balance due: ${formatKobo(paying.total_kobo - paying.amount_paid_kobo)}`}
+          fields={[
+            { name: "amount_kobo", label: "Amount received", type: "kobo", required: true },
+            { name: "method", label: "Method", type: "select", required: true, initial: "transfer", options: ["cash", "transfer", "pos", "cheque"].map((m) => ({ value: m, label: titleCase(m) })) },
+            { name: "reference", label: "Reference", type: "text" },
+          ]}
+          onClose={() => setPaying(null)}
+          onSubmit={async (p) => { await post("payments", { ...p, invoice_id: paying.id, idempotency_key: key }); reload(); }}
+        />
+      ) : null}
+    </>
+  );
+}

@@ -34,6 +34,7 @@ class Settings:
     anthropic_api_key: str | None = None
     assistant_model: str = "claude-sonnet-5-5"
     assistant_timeout_seconds: int = 30
+    trusted_proxy_count: int = 0
 
     @property
     def is_production(self) -> bool:
@@ -120,4 +121,5 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         anthropic_api_key=env.get("ANTHROPIC_API_KEY") or None,
         assistant_model=env.get("ASSISTANT_MODEL", "claude-sonnet-5-5"),
         assistant_timeout_seconds=_int(env, "ASSISTANT_TIMEOUT_SECONDS", 30, 5, 120),
+        trusted_proxy_count=_int(env, "TRUSTED_PROXY_COUNT", 0, 0, 5),
     )
