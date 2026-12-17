@@ -1,4 +1,4 @@
-CREATE EXTENSION IF NOT EXISTS citext;
+CREATE EXTENSION IF NOT EXISTS citext SCHEMA public;
 
 -- WATERFLOW AI initial schema.
 -- Money is stored as integer kobo. Quantities are integers in each item's base unit.

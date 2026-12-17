@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from app import create_app  # noqa: E402
 from app.core.db import connect  # noqa: E402
 from app.core.migrate import migrate  # noqa: E402
+from app.core.bootstrap import bootstrap_admin  # noqa: E402
 from app.core.config import load_settings  # noqa: E402
 
 _settings = load_settings()
@@ -15,6 +16,7 @@ _settings = load_settings()
 _conn = connect(_settings.database_url, _settings.db_schema)
 try:
     migrate(_conn)
+    bootstrap_admin(_conn, _settings)  # no-op unless BOOTSTRAP_ADMIN_* are set and no users exist
 finally:
     _conn.close()
 

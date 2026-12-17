@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 class ConfigError(RuntimeError):
@@ -36,6 +36,9 @@ class Settings:
     assistant_timeout_seconds: int = 30
     trusted_proxy_count: int = 0
     db_schema: str | None = None
+    # One-time first-admin setup. The password is kept out of repr() so it never reaches logs.
+    bootstrap_admin_email: str | None = None
+    bootstrap_admin_password: str | None = field(default=None, repr=False)
 
     @property
     def is_production(self) -> bool:
@@ -124,4 +127,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         assistant_timeout_seconds=_int(env, "ASSISTANT_TIMEOUT_SECONDS", 30, 5, 120),
         trusted_proxy_count=_int(env, "TRUSTED_PROXY_COUNT", 0, 0, 5),
         db_schema=env.get("DB_SCHEMA") or None,
+        bootstrap_admin_email=(env.get("BOOTSTRAP_ADMIN_EMAIL") or "").strip().lower() or None,
+        bootstrap_admin_password=env.get("BOOTSTRAP_ADMIN_PASSWORD") or None,
     )

@@ -58,6 +58,7 @@ job is logged, raised as a security event and reported to security staff, and th
 | `REQUIRE_MFA_FOR_PRIVILEGED` | Staff and security administration need an MFA session (default `true`) |
 | `CORS_ORIGINS` | Comma-separated exact origins of the frontend; `*` is refused |
 | `TRUSTED_PROXY_COUNT` | Reverse proxies in front of the API that set `X-Forwarded-For` (default 0; the Next.js frontend counts as 1) |
+| `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | Optional, set both. On startup, creates the first admin **only if no users exist**. Remove both after the first sign-in. Password: 12+ characters with letters and digits |
 | `PASSWORD_SCRYPT_N` | scrypt cost, power of two, ≥ 32768 in production |
 | `LOGIN_MAX_FAILURES` (5), `LOGIN_WINDOW_MINUTES` (15), `LOCKOUT_MINUTES` (15), `LOGIN_RATE_LIMIT_PER_MINUTE` (10) | Sign-in protection |
 | `LARGE_ADJUSTMENT_VALUE_KOBO` | Stock adjustments and off-hours payments at or above this raise an alert |
