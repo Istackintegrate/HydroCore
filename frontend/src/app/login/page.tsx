@@ -51,16 +51,16 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden border-r border-slate-200 p-12 lg:flex lg:flex-col lg:justify-between">
+      <section className="relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-between">
         <Aurora />
-        <Link href="/" aria-label="Stokvia home" className="relative z-10"><Logo /></Link>
+        <Link href="/" aria-label="Stokvia home" className="relative z-10"><Logo light /></Link>
         <div className="relative z-10 max-w-md">
-          <h2 className="font-display text-4xl font-bold leading-tight text-brand-950">Your stockroom, in numbers you can trust.</h2>
+          <h2 className="font-display text-4xl font-bold leading-tight text-white">Your stockroom, in numbers you can trust.</h2>
           <div className="mt-10">
-            <StockPanel />
+            <StockPanel dark />
           </div>
         </div>
-        <p className="relative z-10 text-sm text-slate-600">Made by Istack Integrated Solutions Ltd.</p>
+        <p className="relative z-10 text-sm text-brand-200">Made by Istack Integrated Solutions Ltd.</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center bg-white p-6">

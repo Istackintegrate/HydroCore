@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { Aurora } from "@/components/aurora";
 import { Logo } from "@/components/logo";
 import { PasswordInput } from "@/components/password-input";
 import { Button, Field, Input, Select } from "@/components/ui";
@@ -70,8 +71,9 @@ export default function RegisterPage() {
 
   if (done) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-white p-6">
-        <div className="w-full max-w-md text-center">
+      <main className="relative flex min-h-screen items-center justify-center overflow-hidden p-6">
+        <Aurora />
+        <div className="relative w-full max-w-md rounded-2xl bg-white p-8 text-center shadow-2xl">
           <div className="mb-8 flex justify-center"><Link href="/" aria-label="Stokvia home"><Logo /></Link></div>
           <h1 className="text-3xl font-bold text-slate-900">Application received</h1>
           <p className="mt-3 text-slate-600">
@@ -86,9 +88,19 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen bg-white px-6 py-10">
+    <main className="min-h-screen lg:grid lg:grid-cols-[0.85fr_1.4fr]">
+      <aside className="relative hidden overflow-hidden p-12 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-between">
+        <Aurora />
+        <Link href="/" aria-label="Stokvia home" className="relative z-10"><Logo light /></Link>
+        <div className="relative z-10 max-w-sm">
+          <h2 className="font-display text-4xl font-bold leading-tight text-white">Built for companies that answer for their stock.</h2>
+          <p className="mt-4 text-brand-100">Each company gets its own private workspace. We confirm every company is real before it joins.</p>
+        </div>
+        <p className="relative z-10 text-sm text-brand-200">Made by Istack Integrated Solutions Ltd.</p>
+      </aside>
+      <div className="bg-white px-6 py-10">
       <div className="mx-auto w-full max-w-2xl">
-        <Link href="/" aria-label="Stokvia home"><Logo /></Link>
+        <div className="lg:hidden"><Link href="/" aria-label="Stokvia home"><Logo /></Link></div>
         <h1 className="mt-8 text-3xl font-bold text-slate-900">Apply for your company workspace</h1>
         <p className="mb-6 mt-1 text-sm text-slate-500">
           We only open workspaces for real, registered businesses. Give us details we can check, and we will review them before you can sign in.
@@ -141,6 +153,7 @@ export default function RegisterPage() {
           <Button type="submit" className="w-full" disabled={pending || !ready}>{pending ? "Sending…" : "Send application"}</Button>
         </form>
         <p className="mt-6 text-center text-sm text-slate-500">Already approved? <Link href="/login" className="font-medium text-brand-700 hover:underline">Sign in</Link></p>
+      </div>
       </div>
     </main>
   );

@@ -19,11 +19,11 @@ export default function Home() {
     <div className="bg-white text-slate-900">
       <header className="absolute inset-x-0 top-0 z-10">
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5">
-          <Logo />
+          <Logo light />
           <nav aria-label="Primary" className="flex items-center gap-2 text-sm font-medium">
-            <a href="#features" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-slate-900 sm:block">Features</a>
-            <a href="#control" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-slate-900 sm:block">Control</a>
-            <Link href="/login" className="rounded-lg bg-brand-950 px-4 py-2 text-white shadow-sm transition hover:bg-brand-800">Sign in</Link>
+            <a href="#features" className="hidden rounded-lg px-3 py-2 text-brand-100 hover:text-white sm:block">Features</a>
+            <a href="#control" className="hidden rounded-lg px-3 py-2 text-brand-100 hover:text-white sm:block">Control</a>
+            <Link href="/login" className="rounded-lg bg-white px-4 py-2 text-brand-900 shadow-sm transition hover:bg-brand-50">Sign in</Link>
           </nav>
         </div>
       </header>
@@ -33,19 +33,19 @@ export default function Home() {
           <Aurora />
           <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1.05fr_1fr]">
             <div>
-              <h1 className="text-5xl font-bold leading-[1.02] text-brand-950 sm:text-6xl lg:text-7xl">
+              <h1 className="text-5xl font-bold leading-[1.02] text-white sm:text-6xl lg:text-7xl">
                 Know what is on your shelf before a customer asks.
               </h1>
-              <p className="mt-6 max-w-lg text-lg leading-relaxed text-slate-600">
+              <p className="mt-6 max-w-lg text-lg leading-relaxed text-brand-100">
                 Stokvia keeps your stock, purchasing, production and sales in one place, and records who changed what, so the numbers on screen match the shelf.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link href="/login" className="rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:bg-brand-700">Sign in</Link>
-                <Link href="/register" className="rounded-xl bg-white px-6 py-3.5 text-base font-semibold text-brand-950 ring-1 ring-slate-300 transition hover:bg-slate-50">Register your company</Link>
+                <Link href="/login" className="rounded-xl bg-signal-400 px-6 py-3.5 text-base font-semibold text-brand-950 shadow-lg shadow-black/20 transition hover:bg-signal-300">Sign in</Link>
+                <Link href="/register" className="rounded-xl bg-white/10 px-6 py-3.5 text-base font-semibold text-white ring-1 ring-white/40 transition hover:bg-white/20">Register your company</Link>
               </div>
             </div>
             <div className="mx-auto w-full max-w-md lg:max-w-none">
-              <StockPanel />
+              <StockPanel dark />
             </div>
           </div>
         </section>
