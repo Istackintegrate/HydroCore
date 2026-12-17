@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Logo } from "@/components/logo";
+import { StockPanel } from "@/components/stock-panel";
 import { Button, Field, Input } from "@/components/ui";
 
 export default function LoginPage() {
@@ -48,36 +50,27 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-brand-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-brand-800/60" />
+      <section className="relative hidden overflow-hidden bg-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-600/50 blur-3xl" />
         <div className="relative">
-          <Logo light />
+          <Link href="/" aria-label="Stokvia home"><Logo light /></Link>
         </div>
         <div className="relative max-w-md">
-          <h2 className="text-4xl font-bold leading-tight tracking-tight">Know exactly what you have, and what is running low.</h2>
-          <ul className="mt-8 space-y-4 text-brand-100">
-            {["Live stock levels with low-stock alerts", "Purchasing, production and sales in one place", "Role-based access with a full audit trail"].map((t) => (
-              <li key={t} className="flex items-start gap-3">
-                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="mt-0.5 shrink-0 text-white">
-                  <circle cx="10" cy="10" r="10" fill="currentColor" fillOpacity=".2" />
-                  <path d="m6 10.3 2.7 2.6L14 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
+          <h2 className="font-display text-4xl font-bold leading-tight">Your stockroom, in numbers you can trust.</h2>
+          <div className="mt-10">
+            <StockPanel dark />
+          </div>
         </div>
-        <p className="relative text-sm text-brand-200">Istack Integrated Solutions Ltd.</p>
+        <p className="relative text-sm text-brand-200">Made by Istack Integrated Solutions Ltd.</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center bg-[#f5f7fb] p-6">
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
-            <Logo />
+            <Link href="/" aria-label="Stokvia home"><Logo /></Link>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
-          <p className="mb-6 mt-1 text-sm text-slate-500">Sign in to manage your inventory.</p>
+          <h1 className="text-3xl font-bold text-slate-900">Welcome back</h1>
+          <p className="mb-6 mt-1 text-sm text-slate-500">Sign in to your stockroom.</p>
           <form onSubmit={submit} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80" noValidate>
             {error ? (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
