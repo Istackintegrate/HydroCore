@@ -26,28 +26,22 @@ def latest_version() -> str:
 
 
 def migrate(conn: Conn, *, home: bool = True) -> list[str]:
-    # One migrator at a time (several serverless instances may start together).
-    conn.raw.execute("SELECT pg_advisory_lock(%s)", [WRITE_LOCK_KEY + 1])
-    try:
-        done = applied_versions(conn)
-        newly_applied: list[str] = []
-        for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
-            version = path.stem
-            if not _VERSION_RE.match(version):
-                raise RuntimeError(f"Bad migration file name: {path.name}")
-            if version in done:
+    """Apply pending migrations. Each one runs in a transaction that holds the global write lock, so several
+    serverless instances starting together take turns. No session-level lock is used: they do not survive a
+    pooled database connection."""
+    newly_applied: list[str] = []
+    for path in sorted(MIGRATIONS_DIR.glob("*.sql")):
+        version = path.stem
+        if not _VERSION_RE.match(version):
+            raise RuntimeError(f"Bad migration file name: {path.name}")
+        with transaction(conn):
+            if version in applied_versions(conn):
                 continue
-            script = path.read_text(encoding="utf-8")
-            with transaction(conn):
-                conn.script(script)
-                conn.execute(
-                    "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", (version, now_iso())
-                )
+            conn.script(path.read_text(encoding="utf-8"))
+            conn.execute("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", (version, now_iso()))
             newly_applied.append(version)
-        sync_roles(conn, home=home)
-        return newly_applied
-    finally:
-        conn.raw.execute("SELECT pg_advisory_unlock(%s)", [WRITE_LOCK_KEY + 1])
+    sync_roles(conn, home=home)
+    return newly_applied
 
 
 def sync_roles(conn: Conn, *, home: bool = True) -> None:

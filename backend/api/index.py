@@ -18,7 +18,12 @@ _conn = connect(_settings.database_url, _settings.db_schema)
 try:
     migrate(_conn)
     bootstrap_admin(_conn, _settings)  # no-op unless BOOTSTRAP_ADMIN_* are set and no users exist
-    ensure_platform(_conn, _settings)  # company list and email directory; registers the home company
+    try:
+        ensure_platform(_conn, _settings)  # company list and email directory; registers the home company
+    except Exception:  # never take the whole API down for the company tables; the error is in the logs
+        import logging
+
+        logging.getLogger("app.startup").exception("ensure_platform failed")
 finally:
     _conn.close()
 

@@ -20,7 +20,7 @@ import psycopg
 from app.core.clock import now_iso
 from app.core.config import Settings
 from app.core.context import Ctx
-from app.core.db import WRITE_LOCK_KEY, Conn
+from app.core.db import Conn, transaction
 from app.core.errors import AppError, Conflict
 from app.core.migrate import applied_versions, latest_version, migrate
 
@@ -72,8 +72,7 @@ _COLUMNS = ("id, name, slug, schema_name, status, is_home, schema_version, creat
 def ensure_platform(conn: Conn, settings: Settings) -> None:
     """Create the bookkeeping tables and register the home company. Call after the home schema is migrated."""
     p = platform(settings)
-    conn.raw.execute("SELECT pg_advisory_lock(%s)", [WRITE_LOCK_KEY + 2])
-    try:
+    with transaction(conn):  # holds the global write lock, so concurrent cold starts take turns
         conn.script(f"""
             CREATE EXTENSION IF NOT EXISTS citext SCHEMA public;
             CREATE SCHEMA IF NOT EXISTS {p};
@@ -136,8 +135,6 @@ def ensure_platform(conn: Conn, settings: Settings) -> None:
         # Users created before the directory existed (or by the command line) are claimed by the home company.
         conn.execute(f"INSERT INTO {p}.directory (email, company_id) SELECT email, ? FROM users "
                      "ON CONFLICT (email) DO NOTHING", (HOME_ID,))
-    finally:
-        conn.raw.execute("SELECT pg_advisory_unlock(%s)", [WRITE_LOCK_KEY + 2])
 
 
 def get_company(conn: Conn, settings: Settings, company_id: int) -> Company | None:
