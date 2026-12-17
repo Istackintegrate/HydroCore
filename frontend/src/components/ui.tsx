@@ -72,9 +72,9 @@ export function Select(p: SelectHTMLAttributes<HTMLSelectElement>) {
 
 export function Card({ title, actions, children, className }: { title?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80", className)}>
+    <section className={cx("min-w-0 rounded-xl bg-white shadow-sm ring-1 ring-slate-200/80", className)}>
       {title || actions ? (
-        <header className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
           <h2 className="text-sm font-semibold text-slate-800">{title}</h2>
           {actions}
         </header>
@@ -87,11 +87,11 @@ export function Card({ title, actions, children, className }: { title?: string; 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">{title}</h1>
+      <div className="min-w-0">
+        <h1 className="break-words text-xl font-semibold text-slate-900">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-slate-500">{subtitle}</p> : null}
       </div>
-      <div className="flex gap-2">{actions}</div>
+      <div className="flex flex-wrap gap-2">{actions}</div>
     </div>
   );
 }
@@ -174,12 +174,12 @@ export interface Column<T> {
 
 export function Table<T>({ columns, rows, rowKey, onRowClick }: { columns: Column<T>[]; rows: T[]; rowKey: (r: T) => string | number; onRowClick?: (r: T) => void }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
+    <div className="max-w-full overflow-x-auto overscroll-x-contain">
+      <table className="w-full min-w-max divide-y divide-slate-200 text-sm">
         <thead>
           <tr>
             {columns.map((c) => (
-              <th key={c.header} scope="col" className={cx("px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500", c.align === "right" ? "text-right" : "text-left")}>
+              <th key={c.header} scope="col" className={cx("whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500", c.align === "right" ? "text-right" : "text-left")}>
                 {c.header}
               </th>
             ))}
@@ -189,7 +189,7 @@ export function Table<T>({ columns, rows, rowKey, onRowClick }: { columns: Colum
           {rows.map((r) => (
             <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={cx(onRowClick && "cursor-pointer hover:bg-slate-50")}>
               {columns.map((c) => (
-                <td key={c.header} className={cx("px-3 py-2 text-slate-700", c.align === "right" && "text-right tabular-nums")}>
+                <td key={c.header} className={cx("whitespace-nowrap px-3 py-2 text-slate-700", c.align === "right" && "text-right tabular-nums")}>
                   {c.cell(r)}
                 </td>
               ))}

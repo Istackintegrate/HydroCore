@@ -46,10 +46,12 @@ def _provision(ctx: Ctx, *, name: str, full_name: str, email: str, password_hash
                 "email": email, "full_name": full_name, "role_id": admin_role["id"],
                 "password_hash": password_hash, "department": None, "created_at": now, "updated_at": now,
             })
-            audit_service.record(ctx, "company.created", "company", company_id,
-                                 after={"name": name, "admin_user_id": user_id})
         ctx.conn.raw.execute(f"SET search_path TO {home_schema}, public")
         ctx.company_id = tenancy.HOME_ID
+        # Recorded in the owner's own log: the acting user lives there, not in the new company's schema.
+        with transaction(ctx.conn):
+            audit_service.record(ctx, "company.created", "company", company_id,
+                                 after={"name": name, "admin_user_id": user_id})
         ctx.conn.execute(f"UPDATE {p}.companies SET status = 'active', schema_version = ? WHERE id = ?",
                          (latest_version(), company_id))
     except BaseException:

@@ -99,6 +99,7 @@ class CompanyOut(OutModel):
     last_login_at: str | None
     admin_email: str | None
     admin_name: str | None
+    balance_kobo: int = 0
 
 
 class CompanyPage(Page[CompanyOut]):
@@ -112,6 +113,8 @@ class PlatformSummaryOut(OutModel):
     suspended: int
     joined_last_30_days: int
     users: int
+    wallet_total_kobo: int = 0
+    pending_wallet_requests: int = 0
 
 
 class DemoOut(OutModel):

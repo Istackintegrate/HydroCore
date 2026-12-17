@@ -4,22 +4,24 @@ import { useState } from "react";
 
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Pager, Select, Spinner, Stat, Table } from "@/components/ui";
 import { ApiError, post, type Page } from "@/lib/api";
-import { formatDateTime } from "@/lib/format";
+import { OwnerWalletModal } from "@/components/owner-wallet-modal";
+import { formatDateTime, formatKobo } from "@/lib/format";
 import { useGet } from "@/lib/hooks";
 
 interface Company {
   id: number; name: string; slug: string; status: "active" | "suspended"; is_home: boolean; created_at: string;
   suspended_at: string | null; suspended_reason: string | null; user_count: number; active_user_count: number;
-  last_login_at: string | null; admin_email: string | null; admin_name: string | null;
+  last_login_at: string | null; admin_email: string | null; admin_name: string | null; balance_kobo: number;
 }
 interface Demo { company_name: string; email: string; password: string }
-interface Summary { pending_applications: number; companies: number; active: number; suspended: number; joined_last_30_days: number; users: number }
+interface Summary { pending_applications: number; companies: number; active: number; suspended: number; joined_last_30_days: number; users: number; wallet_total_kobo: number; pending_wallet_requests: number }
 
 export default function PlatformPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [target, setTarget] = useState<Company | null>(null);
+  const [walletOf, setWalletOf] = useState<Company | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -71,12 +73,13 @@ export default function PlatformPage() {
         actions={<Button variant="secondary" onClick={openDemo} disabled={demoBusy}>{demoBusy ? "Preparing demo…" : "See what customers get"}</Button>}
       />
       {demoError ? <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{demoError}</p> : null}
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label="Waiting for review" value={summary.data?.pending_applications ?? "—"} tone={summary.data?.pending_applications ? "amber" : undefined} />
         <Stat label="Companies" value={summary.data?.companies ?? "—"} />
         <Stat label="Active" value={summary.data?.active ?? "—"} />
         <Stat label="Suspended" value={summary.data?.suspended ?? "—"} tone={summary.data?.suspended ? "amber" : undefined} />
         <Stat label="Joined in 30 days" value={summary.data?.joined_last_30_days ?? "—"} sub={summary.data ? `${summary.data.users} users in total` : undefined} />
+        <Stat label="Money held" value={summary.data ? formatKobo(summary.data.wallet_total_kobo) : "—"} sub={summary.data?.pending_wallet_requests ? `${summary.data.pending_wallet_requests} money requests waiting` : "In all company wallets"} />
       </div>
       <Card>
         <div className="mb-3 grid gap-3 sm:grid-cols-[1fr_12rem]">
@@ -95,15 +98,20 @@ export default function PlatformPage() {
               { header: "Users", cell: (c) => `${c.active_user_count} of ${c.user_count}` },
               { header: "Joined", cell: (c) => formatDateTime(c.created_at) },
               { header: "Last sign-in", cell: (c) => (c.last_login_at ? formatDateTime(c.last_login_at) : "Never") },
+              { header: "Wallet", align: "right", cell: (c) => <span className="font-medium text-slate-900">{formatKobo(c.balance_kobo)}</span> },
               { header: "Status", cell: (c) => <Badge tone={c.status === "active" ? "green" : "amber"}>{c.status === "active" ? "Active" : "Suspended"}</Badge> },
-              { header: "", cell: (c) => c.is_home ? null : (
-                <Button variant="secondary" onClick={() => setTarget(c)}>{c.status === "active" ? "Suspend" : "Reactivate"}</Button>
+              { header: "", cell: (c) => (
+                <span className="flex gap-2">
+                  <Button variant="secondary" onClick={() => setWalletOf(c)}>Wallet</Button>
+                  {c.is_home ? null : <Button variant="secondary" onClick={() => setTarget(c)}>{c.status === "active" ? "Suspend" : "Reactivate"}</Button>}
+                </span>
               ) },
             ]} />
             <Pager page={list.data.page} pageSize={list.data.page_size} total={list.data.total} onPage={setPage} />
           </>
         )}
       </Card>
+      {walletOf ? <OwnerWalletModal company={walletOf} onClose={() => setWalletOf(null)} onChanged={() => { list.reload(); summary.reload(); }} /> : null}
       {demo ? (
         <Modal title="Demo company ready" onClose={() => setDemo(null)}>
           <p className="text-sm text-slate-600">

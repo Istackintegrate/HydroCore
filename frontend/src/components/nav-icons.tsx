@@ -18,6 +18,8 @@ const P: Record<string, string> = {
   "/users": "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
   "/platform": "M3 21h18M6 21V5l8-2v18M14 9h4v12M9 8h2M9 12h2M9 16h2",
   "/platform/applications": "M9 4h6l1 2h3v15H5V6h3zM9 13l2 2 4-4",
+  "/wallet": "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01",
+  "/platform/money": "M12 3v18M16 7.5c0-1.4-1.8-2.5-4-2.5s-4 1.1-4 2.5 1.8 2.5 4 2.5 4 1.1 4 2.5-1.8 2.5-4 2.5-4-1.1-4-2.5",
   "/audit": "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
 };
 

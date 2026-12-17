@@ -43,6 +43,10 @@ EVENT_SEVERITY: dict[str, str] = {
     "inventory.adjustment": "informational",
     "finance.payment_recorded": "informational",
     "security.account_unlocked": "low",
+    "wallet.transfer": "informational",
+    "wallet.owner_credit": "low",
+    "wallet.owner_debit": "medium",
+    "wallet.request_reviewed": "informational",
     "system.job_failed": "high",
 }
 

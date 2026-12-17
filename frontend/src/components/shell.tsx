@@ -181,7 +181,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </aside>
         </div>
       ) : null}
-      <div className="flex min-w-0 flex-col">
+      <div className="flex min-w-0 max-w-full flex-col overflow-x-clip">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur">
           <div className="flex items-center gap-1">
             <button className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
@@ -218,7 +218,7 @@ export function Shell({ children }: { children: ReactNode }) {
             Two-factor authentication is off for your account. <Link href="/account" className="font-medium underline">Turn it on</Link> to manage staff and security.
           </div>
         ) : null}
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-clip p-4 sm:p-6">{children}</main>
       </div>
       {confirmOut ? (
         <Modal title="Sign out?" onClose={() => (signingOut ? undefined : setConfirmOut(false))}>

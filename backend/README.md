@@ -169,3 +169,19 @@ Each company that registers gets its own PostgreSQL schema (`<PLATFORM_SCHEMA>_c
 - A suspended company cannot sign in and its live sessions stop working at once.
 - `python -m app.cli migrate` migrates the home schema and every company schema.
 - `POST /api/v1/platform/demo` (owner only) creates or refreshes a demo company filled with sample stock, suppliers, customers, orders, expenses and equipment, and returns its sign-in once. Creating a company runs the database migrations, so the API function is allowed up to 60 seconds (`vercel.json`).
+
+## Wallets
+
+Every company has a wallet kept on the platform (tables `wallets`, `wallet_entries`, `wallet_requests` in the platform schema). All amounts are integer kobo and a balance can never go below zero.
+
+Company endpoints (`wallet:view` to read, `wallet:manage` to move money; admins have both, managers can only view):
+
+- `GET /api/v1/wallet`: balance, the company's 10-digit wallet code, pending requests.
+- `GET /api/v1/wallet/entries`: the ledger, newest first, filter by `kind`.
+- `GET /api/v1/wallet/lookup?code=`: the company name that owns a code, so a sender can check before paying.
+- `POST /api/v1/wallet/transfer`: send money to another company at once. Needs an `idempotency_key`; repeating a request with the same key moves the money only once.
+- `GET` and `POST /api/v1/wallet/requests`, `POST /api/v1/wallet/requests/<id>/cancel`: ask to add money or withdraw money.
+
+Platform owner endpoints (`platform:manage`, home company only): `POST /api/v1/platform/companies/<id>/wallet/credit` and `/debit` (a reason of at least 5 characters is required and kept), `GET /api/v1/platform/companies/<id>/wallet/entries`, `GET /api/v1/platform/wallet-requests`, and `POST /api/v1/platform/wallet-requests/<id>/approve` or `/reject`.
+
+There is no payment gateway. A deposit or withdrawal is a request: the owner approves it only after the cash has really moved outside the app, and approving updates the wallet and the ledger together. Every money action is written to the audit log and the security events.

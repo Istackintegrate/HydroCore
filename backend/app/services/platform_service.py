@@ -10,7 +10,7 @@ from app.core.clock import iso, now_iso, utcnow
 from app.core.context import Ctx
 from app.core.db import transaction
 from app.core.errors import BusinessRuleError, Forbidden, NotFound
-from app.services import audit_service, company_service, security_service
+from app.services import audit_service, company_service, security_service, wallet_service
 
 
 def _owner_only(ctx: Ctx) -> None:
@@ -35,8 +35,8 @@ def _stats(ctx: Ctx, schema_name: str) -> dict[str, Any]:
             "admin_email": admin["email"] if admin else None, "admin_name": admin["full_name"] if admin else None}
 
 
-def _row(ctx: Ctx, c: tenancy.Company) -> dict[str, Any]:
-    return {"id": c.id, "name": c.name, "slug": c.slug, "status": c.status, "is_home": c.is_home,
+def _row(ctx: Ctx, c: tenancy.Company, balance_kobo: int = 0) -> dict[str, Any]:
+    return {"balance_kobo": balance_kobo, "id": c.id, "name": c.name, "slug": c.slug, "status": c.status, "is_home": c.is_home,
             "created_at": c.created_at, "suspended_at": c.suspended_at, "suspended_reason": c.suspended_reason,
             **_stats(ctx, c.schema_name)}
 
@@ -53,7 +53,7 @@ def summary(ctx: Ctx) -> dict[str, Any]:
             "active": sum(1 for r in rows if r["status"] == "active"),
             "suspended": sum(1 for r in rows if r["status"] == "suspended"),
             "joined_last_30_days": sum(1 for r in rows if r["created_at"] >= since),
-            "users": total_users}
+            "users": total_users, **wallet_service.owner_totals(ctx)}
 
 
 def list_companies(ctx: Ctx, *, page: int, page_size: int, search: str | None,
@@ -72,7 +72,9 @@ def list_companies(ctx: Ctx, *, page: int, page_size: int, search: str | None,
     rows = ctx.conn.execute(
         f"SELECT {tenancy._COLUMNS} FROM {p}.companies WHERE {clause} ORDER BY id DESC LIMIT ? OFFSET ?",
         [*params, page_size, (page - 1) * page_size]).fetchall()
-    return [_row(ctx, tenancy._company(r)) for r in rows], total
+    companies = [tenancy._company(r) for r in rows]
+    bal = wallet_service.balances(ctx, [c.id for c in companies])
+    return [_row(ctx, c, bal.get(c.id, 0)) for c in companies], total
 
 
 def set_status(ctx: Ctx, company_id: int, *, suspend: bool, reason: str | None) -> dict[str, Any]:
@@ -97,7 +99,7 @@ def set_status(ctx: Ctx, company_id: int, *, suspend: bool, reason: str | None) 
                                       details={"company_id": company_id, "name": company.name})
     updated = tenancy.get_company(ctx.conn, ctx.settings, company_id)
     assert updated is not None
-    return _row(ctx, updated)
+    return _row(ctx, updated, wallet_service.balances(ctx, [company_id]).get(company_id, 0))
 
 
 def list_applications(ctx: Ctx, *, page: int, page_size: int, search: str | None,
@@ -138,3 +140,8 @@ def _application(ctx: Ctx, application_id: int) -> dict[str, Any]:
     p = tenancy.platform(ctx.settings)
     return dict(ctx.conn.execute(
         f"SELECT {company_service.APPLICATION_COLUMNS} FROM {p}.applications WHERE id = ?", (application_id,)).fetchone())
+
+
+def company_exists(ctx: Ctx, company_id: int) -> bool:
+    c = tenancy.get_company(ctx.conn, ctx.settings, company_id)
+    return c is not None and c.status != "provisioning"
