@@ -19,6 +19,7 @@ from app.core.config import Settings, load_settings
 from app.core.context import Ctx, RequestMeta
 from app.core.db import connect, transaction
 from app.core.migrate import migrate
+from app.core.tenancy import ensure_platform
 from app.core.ratelimit import SlidingWindowLimiter
 from app.repositories import users as users_repo
 
@@ -35,6 +36,7 @@ def make_settings(tmp_path: Path, **overrides: Any) -> Settings:
         "APP_ENV": "test",
         "DATABASE_URL": TEST_DATABASE_URL,
         "DB_SCHEMA": f"t_{uuid.uuid4().hex[:12]}",
+        "PLATFORM_SCHEMA": f"p_{uuid.uuid4().hex[:12]}",
         "JWT_SECRET": "test-secret-that-is-long-enough-for-hs256-0123456789",
         "MFA_ENCRYPTION_KEY": security.SecretBox.generate_key(),
         "PASSWORD_SCRYPT_N": "1024",
@@ -54,6 +56,9 @@ def settings(tmp_path: Path) -> Iterator[Settings]:
     yield s
     admin = connect(s.database_url)
     admin.raw.execute(f'DROP SCHEMA IF EXISTS "{s.db_schema}" CASCADE')
+    for (name,) in admin.raw.execute("SELECT nspname FROM pg_namespace WHERE nspname LIKE %s",
+                                      [s.platform_schema.replace("_", "\\_") + "%"]).fetchall():
+        admin.raw.execute(f'DROP SCHEMA IF EXISTS "{name}" CASCADE')
     admin.close()
 
 
@@ -64,6 +69,7 @@ def app(settings: Settings) -> Flask:
     conn.close()
     conn = connect(settings.database_url, settings.db_schema)
     migrate(conn)
+    ensure_platform(conn, settings)
     conn.close()
     return create_app(settings)
 

@@ -18,6 +18,8 @@ class Principal:
     permissions: frozenset[str]
     session_id: str
     mfa: bool
+    company_id: int = 1
+    is_platform: bool = False
 
     def can(self, permission: str) -> bool:
         return permission in self.permissions
@@ -37,6 +39,7 @@ class Ctx:
     limiter: SlidingWindowLimiter
     meta: RequestMeta
     principal: Principal | None = None
+    company_id: int = 1
 
     @property
     def actor_id(self) -> int | None:

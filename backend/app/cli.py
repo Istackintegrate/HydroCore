@@ -19,6 +19,7 @@ from app.core.clock import now_iso
 from app.core.config import ConfigError, load_settings
 from app.core.db import connect, transaction
 from app.core.migrate import migrate
+from app.core.tenancy import ensure_platform
 from app.repositories import users as users_repo
 
 
@@ -27,6 +28,14 @@ def _migrate() -> int:
     conn = connect(settings.database_url, settings.db_schema)
     applied = migrate(conn)
     print(f"Applied: {', '.join(applied) if applied else 'nothing new'}")
+    ensure_platform(conn, settings)
+    # Bring every company's schema up to date too.
+    from app.core.tenancy import platform, safe_schema
+    for row in conn.execute(f"SELECT id, name, schema_name FROM {platform(settings)}.companies "
+                            "WHERE NOT is_home AND status <> 'provisioning'").fetchall():
+        conn.raw.execute(f"SET search_path TO {safe_schema(row['schema_name'])}, public")
+        done = migrate(conn, home=False)
+        print(f"  {row['name']}: {', '.join(done) if done else 'up to date'}")
     return 0
 
 

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
-import { Logo } from "@/components/logo";
-import { Badge, Button } from "@/components/ui";
+import { Logo, LogoMark } from "@/components/logo";
+import { NavIcon } from "@/components/nav-icons";
+import { Badge, Button, Modal } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
 import { useGet } from "@/lib/hooks";
@@ -79,24 +80,76 @@ function Bell() {
   );
 }
 
+const COLLAPSE_KEY = "stokvia.sidebar.collapsed";
+const COLLAPSE_EVENT = "stokvia:sidebar";
+
+function subscribeCollapsed(cb: () => void) {
+  window.addEventListener(COLLAPSE_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(COLLAPSE_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+function readCollapsed() {
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { user, can, logout } = useAuth();
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
   const groups = visibleNav(can);
 
-  const nav = (
-    <nav aria-label="Main" className="space-y-5 px-3 py-4">
-      {groups.map((g) => (
+  function toggleCollapsed() {
+    try {
+      window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "0" : "1");
+    } catch {
+      /* storage unavailable: the choice just won't persist */
+    }
+    window.dispatchEvent(new Event(COLLAPSE_EVENT));
+  }
+
+  async function confirmSignOut() {
+    setSigningOut(true);
+    try {
+      await logout();
+    } finally {
+      setSigningOut(false);
+      setConfirmOut(false);
+    }
+  }
+
+  const renderNav = (compact: boolean) => (
+    <nav aria-label="Main" className={`space-y-5 py-4 ${compact ? "px-2" : "px-3"}`}>
+      {groups.map((g, gi) => (
         <div key={g.title}>
-          <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">{g.title}</p>
+          {compact ? (
+            gi > 0 ? <div className="mx-2 mb-3 border-t border-white/10" /> : null
+          ) : (
+            <p className="px-2.5 text-[11px] font-medium tracking-wide text-slate-500">{g.title}</p>
+          )}
           <ul className="mt-1 space-y-0.5">
             {g.items.map((i) => {
               const active = pathname === i.href || pathname.startsWith(`${i.href}/`);
               return (
                 <li key={i.href}>
-                  <Link href={i.href} onClick={() => setMenu(false)} aria-current={active ? "page" : undefined} className={`block rounded-lg px-2.5 py-1.5 text-sm transition ${active ? "bg-brand-600 font-medium text-white shadow-sm" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>
-                    {i.label}
+                  <Link
+                    href={i.href}
+                    onClick={() => setMenu(false)}
+                    aria-current={active ? "page" : undefined}
+                    title={compact ? i.label : undefined}
+                    className={`flex items-center rounded-lg py-2 text-sm transition ${compact ? "justify-center px-0" : "gap-3 px-2.5"} ${active ? "bg-white/[0.09] font-medium text-white shadow-[inset_2px_0_0_0_var(--color-brand-300)]" : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100"}`}
+                  >
+                    <NavIcon href={i.href} />
+                    <span className={compact ? "sr-only" : ""}>{i.label}</span>
                   </Link>
                 </li>
               );
@@ -108,12 +161,12 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className={`min-h-screen transition-[grid-template-columns] duration-200 lg:grid ${collapsed ? "lg:grid-cols-[4.5rem_1fr]" : "lg:grid-cols-[16rem_1fr]"}`}>
       <aside className="hidden bg-brand-950 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
-        <div className="flex h-14 items-center border-b border-white/10 px-5">
-          <Logo light />
+        <div className={`flex h-14 items-center border-b border-white/10 ${collapsed ? "justify-center" : "px-5"}`}>
+          {collapsed ? <LogoMark light /> : <Logo light />}
         </div>
-        {nav}
+        {renderNav(collapsed)}
       </aside>
       {menu ? (
         <div className="fixed inset-0 z-40 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
@@ -122,23 +175,38 @@ export function Shell({ children }: { children: ReactNode }) {
             <div className="flex h-14 items-center border-b border-white/10 px-5">
               <Logo light />
             </div>
-            {nav}
+            {renderNav(false)}
           </aside>
         </div>
       ) : null}
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur">
-          <button className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
-            ☰
-          </button>
-          <div className="hidden lg:block" />
+          <div className="flex items-center gap-1">
+            <button className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
+              ☰
+            </button>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:block"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+                <path d={collapsed ? "m14 10 2 2-2 2" : "m16 10-2 2 2 2"} />
+              </svg>
+            </button>
+          </div>
           <div className="flex items-center gap-3">
             <Bell />
             <div className="text-right leading-tight">
               <Link href="/account" className="text-sm font-medium text-slate-800 hover:underline">{user.full_name}</Link>
               <p className="text-xs text-slate-500">{titleCase(user.role)}</p>
             </div>
-            <Button variant="secondary" onClick={() => void logout()}>
+            <Button variant="secondary" onClick={() => setConfirmOut(true)}>
               Sign out
             </Button>
           </div>
@@ -150,6 +218,19 @@ export function Shell({ children }: { children: ReactNode }) {
         ) : null}
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
       </div>
+      {confirmOut ? (
+        <Modal title="Sign out?" onClose={() => (signingOut ? undefined : setConfirmOut(false))}>
+          <p className="text-sm text-slate-600">You will need to sign in again to continue working.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirmOut(false)} disabled={signingOut} autoFocus>
+              Cancel
+            </Button>
+            <Button onClick={() => void confirmSignOut()} disabled={signingOut}>
+              {signingOut ? "Signing out…" : "Yes, sign out"}
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   );
 }

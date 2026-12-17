@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.core import security
+from app.core import security, tenancy
 from app.core.clock import now_iso
 from app.core.context import Ctx
 from app.core.db import transaction
@@ -36,6 +36,7 @@ def create_user(ctx: Ctx, *, email: str, full_name: str, password: str, role: st
     with transaction(ctx.conn):
         if users_repo.get_by_email(ctx.conn, email) is not None:
             raise Conflict("A user with this email already exists", code="EMAIL_TAKEN")
+        tenancy.claim_email(ctx, email, ctx.company_id)
         now = now_iso()
         user_id = users_repo.create(ctx.conn, {
             "email": email, "full_name": full_name, "password_hash": password_hash, "role_id": role_row["id"],

@@ -63,15 +63,17 @@ class AccessClaims:
     user_id: int
     session_id: str
     mfa: bool
+    company_id: int = 1
 
 
 def create_access_token(*, user_id: int, session_id: str, mfa: bool, secret: str,
-                        issuer: str, minutes: int) -> str:
+                        issuer: str, minutes: int, company_id: int = 1) -> str:
     now = utcnow()
     payload = {
         "sub": str(user_id),
         "sid": session_id,
         "mfa": mfa,
+        "cid": company_id,
         "typ": "access",
         "iss": issuer,
         "iat": now,
@@ -89,7 +91,8 @@ def decode_access_token(token: str, *, secret: str, issuer: str) -> AccessClaims
     )
     if data.get("typ") != "access":
         raise jwt.InvalidTokenError("not an access token")
-    return AccessClaims(user_id=int(data["sub"]), session_id=str(data["sid"]), mfa=bool(data.get("mfa")))
+    return AccessClaims(user_id=int(data["sub"]), session_id=str(data["sid"]), mfa=bool(data.get("mfa")),
+                        company_id=int(data.get("cid", 1)))
 
 
 # ---------- refresh tokens ----------

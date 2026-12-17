@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { StockPanel } from "@/components/stock-panel";
 
-const CONTACT = "mailto:isahstack@gmail.com?subject=Stokvia";
 
 const FEATURES = [
   { title: "Stock and materials", body: "Track raw materials and finished goods with reorder levels, and get an alert before a shelf runs empty." },
@@ -29,8 +28,7 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="relative overflow-hidden bg-[#f5f7fb] pb-20 pt-32 sm:pt-40">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-10 h-[34rem] w-[34rem] rounded-full bg-brand-100/70 blur-3xl" />
+        <section className="relative overflow-hidden bg-white pb-20 pt-32 sm:pt-40">
           <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1.05fr_1fr]">
             <div>
               <h1 className="text-5xl font-bold leading-[1.02] text-brand-950 sm:text-6xl lg:text-7xl">
@@ -41,7 +39,7 @@ export default function Home() {
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link href="/login" className="rounded-xl bg-brand-600 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:bg-brand-700">Sign in</Link>
-                <a href={CONTACT} className="rounded-xl bg-white px-6 py-3.5 text-base font-semibold text-brand-950 ring-1 ring-slate-300 transition hover:bg-slate-50">Talk to us</a>
+                <Link href="/register" className="rounded-xl bg-white px-6 py-3.5 text-base font-semibold text-brand-950 ring-1 ring-slate-300 transition hover:bg-slate-50">Register your company</Link>
               </div>
             </div>
             <div className="mx-auto w-full max-w-md lg:max-w-none">
@@ -91,7 +89,7 @@ export default function Home() {
         <section className="mx-auto max-w-6xl px-5 py-24">
           <div className="flex flex-col items-start justify-between gap-8 rounded-3xl bg-brand-600 p-10 text-white sm:p-14 lg:flex-row lg:items-center">
             <h2 className="max-w-xl text-3xl font-bold leading-tight sm:text-4xl">See Stokvia running on your own stock.</h2>
-            <a href={CONTACT} className="rounded-xl bg-white px-7 py-3.5 text-base font-semibold text-brand-700 shadow-lg transition hover:bg-brand-50">Talk to us</a>
+            <Link href="/register" className="rounded-xl bg-white px-7 py-3.5 text-base font-semibold text-brand-700 shadow-lg transition hover:bg-brand-50">Register your company</Link>
           </div>
         </section>
       </main>

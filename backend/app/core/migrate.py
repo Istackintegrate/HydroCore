@@ -8,7 +8,7 @@ from pathlib import Path
 
 from app.core.clock import now_iso
 from app.core.db import WRITE_LOCK_KEY, Conn, transaction
-from app.core.permissions import ROLES
+from app.core.permissions import ROLES, role_permissions
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 _VERSION_RE = re.compile(r"^\d{4}_[a-z0-9_]+$")
@@ -21,7 +21,11 @@ def applied_versions(conn: Conn) -> set[str]:
     return {row[0] for row in conn.execute("SELECT version FROM schema_migrations")}
 
 
-def migrate(conn: Conn) -> list[str]:
+def latest_version() -> str:
+    return max(p.stem for p in MIGRATIONS_DIR.glob("*.sql"))
+
+
+def migrate(conn: Conn, *, home: bool = True) -> list[str]:
     # One migrator at a time (several serverless instances may start together).
     conn.raw.execute("SELECT pg_advisory_lock(%s)", [WRITE_LOCK_KEY + 1])
     try:
@@ -40,15 +44,16 @@ def migrate(conn: Conn) -> list[str]:
                     "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", (version, now_iso())
                 )
             newly_applied.append(version)
-        sync_roles(conn)
+        sync_roles(conn, home=home)
         return newly_applied
     finally:
         conn.raw.execute("SELECT pg_advisory_unlock(%s)", [WRITE_LOCK_KEY + 1])
 
 
-def sync_roles(conn: Conn) -> None:
+def sync_roles(conn: Conn, *, home: bool = True) -> None:
     with transaction(conn):
-        for name, (description, perms) in ROLES.items():
+        for name, (description, _) in ROLES.items():
+            perms = role_permissions(name, home=home)
             conn.execute(
                 "INSERT INTO roles (name, description) VALUES (?, ?) "
                 "ON CONFLICT(name) DO UPDATE SET description = excluded.description",

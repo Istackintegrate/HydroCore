@@ -158,3 +158,12 @@ tool data in `sources`, so every figure can be checked.
   confirm these against the factory's NAFDAC certification (`app/services/quality_rules.py`).
 - **Password hashing** uses scrypt (memory-hard; from the standard library) because bcrypt/argon2 packages
   could not be installed. Hashes are self-describing, so a later switch to argon2 can rehash at sign-in.
+
+## Companies (multi-tenant)
+
+Each company that registers gets its own PostgreSQL schema (`<PLATFORM_SCHEMA>_c_<id>`), so one company can never read another's rows. The original data is the owner's home company. `PLATFORM_SCHEMA` holds the company list and an email directory used to route sign-in.
+
+- `POST /api/v1/companies/register` (public, 5 per hour per IP) creates the workspace and its first administrator.
+- `GET /api/v1/platform/summary`, `GET /api/v1/platform/companies`, `POST /api/v1/platform/companies/<id>/suspend|reactivate` need the `platform:manage` permission, which only the home company's administrator holds.
+- A suspended company cannot sign in and its live sessions stop working at once.
+- `python -m app.cli migrate` migrates the home schema and every company schema.

@@ -40,7 +40,11 @@ PERMISSIONS: dict[str, str] = {
     "audit:read": "View the audit log",
     "security:read": "View the security command centre",
     "security:manage": "Investigate and resolve security alerts, unlock accounts",
+    "platform:manage": "Platform owner only: view, suspend and reactivate every company on Stokvia",
 }
+
+# Never granted inside a customer company; only the home (owner) company can hold these.
+PLATFORM_ONLY: frozenset[str] = frozenset({"platform:manage"})
 
 # Permissions that need an MFA-verified session when REQUIRE_MFA_FOR_PRIVILEGED is on.
 PRIVILEGED: frozenset[str] = frozenset({"users:manage", "security:manage"})
@@ -54,7 +58,7 @@ _READ_OPS = {
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
     "admin": ("Full access including staff and security administration", frozenset(PERMISSIONS)),
     "manager": ("Runs operations and finance; no staff or security administration", frozenset(
-        p for p in PERMISSIONS if p not in {"users:manage", "security:manage"}
+        p for p in PERMISSIONS if p not in {"users:manage", "security:manage", "platform:manage"}
     )),
     "storekeeper": ("Raw materials, receiving and stock control", frozenset(_READ_OPS | {
         "materials:write", "stock:issue", "stock:adjust", "procurement:receive", "procurement:write",
@@ -74,3 +78,9 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
     })),
     "viewer": ("Read-only operational view", frozenset(_READ_OPS)),
 }
+
+
+def role_permissions(name: str, *, home: bool) -> frozenset[str]:
+    """Permissions a role carries in a given company. Platform-only permissions exist only in the home company."""
+    perms = ROLES[name][1]
+    return perms if home else frozenset(p for p in perms if p not in PLATFORM_ONLY)

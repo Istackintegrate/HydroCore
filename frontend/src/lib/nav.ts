@@ -11,6 +11,7 @@ export interface NavGroup {
 }
 
 export const NAV: NavGroup[] = [
+  { title: "Platform", items: [{ href: "/platform", label: "Companies", any: ["platform:manage"] }] },
   { title: "Overview", items: [{ href: "/dashboard", label: "Dashboard", any: ["dashboard:read"] }, { href: "/assistant", label: "AI assistant", any: ["assistant:use"] }] },
   {
     title: "Stock",

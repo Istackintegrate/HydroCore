@@ -50,28 +50,25 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-brand-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-600/50 blur-3xl" />
-        <div className="relative">
-          <Link href="/" aria-label="Stokvia home"><Logo light /></Link>
-        </div>
-        <div className="relative max-w-md">
-          <h2 className="font-display text-4xl font-bold leading-tight">Your stockroom, in numbers you can trust.</h2>
+      <section className="hidden border-r border-slate-200 bg-white p-12 lg:flex lg:flex-col lg:justify-between">
+        <Link href="/" aria-label="Stokvia home"><Logo /></Link>
+        <div className="max-w-md">
+          <h2 className="font-display text-4xl font-bold leading-tight text-brand-950">Your stockroom, in numbers you can trust.</h2>
           <div className="mt-10">
-            <StockPanel dark />
+            <StockPanel />
           </div>
         </div>
-        <p className="relative text-sm text-brand-200">Made by Istack Integrated Solutions Ltd.</p>
+        <p className="text-sm text-slate-500">Made by Istack Integrated Solutions Ltd.</p>
       </section>
 
-      <section className="flex min-h-screen items-center justify-center bg-[#f5f7fb] p-6">
+      <section className="flex min-h-screen items-center justify-center bg-white p-6">
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
             <Link href="/" aria-label="Stokvia home"><Logo /></Link>
           </div>
           <h1 className="text-3xl font-bold text-slate-900">Welcome back</h1>
           <p className="mb-6 mt-1 text-sm text-slate-500">Sign in to your stockroom.</p>
-          <form onSubmit={submit} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200/80" noValidate>
+          <form onSubmit={submit} className="space-y-4 rounded-2xl bg-white p-6 shadow-lg shadow-slate-200/70 ring-1 ring-slate-200" noValidate>
             {error ? (
               <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
                 {error}
@@ -83,15 +80,27 @@ export default function LoginPage() {
             <Field label="Password">
               {(id) => (
                 <div className="relative">
-                  <Input id={id} type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={needOtp} className="pr-16" />
+                  <Input id={id} type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={needOtp} className="pr-12" />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-pressed={showPassword}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute inset-y-0 right-0 flex items-center rounded-r-lg px-3 text-xs font-medium text-brand-700 hover:text-brand-900"
+                    className="absolute inset-y-0 right-0 flex items-center rounded-r-lg px-3 text-slate-500 hover:text-brand-700"
                   >
-                    {showPassword ? "Hide" : "Show"}
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {showPassword ? (
+                        <>
+                          <path d="M17.9 17.9A10.1 10.1 0 0 1 12 20C5 20 1.5 12 1.5 12a18 18 0 0 1 4.6-5.9M9.9 4.2A9.6 9.6 0 0 1 12 4c7 0 10.5 8 10.5 8a18 18 0 0 1-2.2 3.4M1 1l22 22" />
+                          <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                        </>
+                      ) : (
+                        <>
+                          <path d="M1.5 12S5 4 12 4s10.5 8 10.5 8S19 20 12 20 1.5 12 1.5 12z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </>
+                      )}
+                    </svg>
                   </button>
                 </div>
               )}
@@ -112,7 +121,8 @@ export default function LoginPage() {
               </Button>
             ) : null}
           </form>
-          <p className="mt-6 text-center text-xs text-slate-500 lg:hidden">Istack Integrated Solutions Ltd.</p>
+          <p className="mt-6 text-center text-sm text-slate-500">New here? <Link href="/register" className="font-medium text-brand-700 hover:underline">Register your company</Link></p>
+          <p className="mt-4 text-center text-xs text-slate-500 lg:hidden">Istack Integrated Solutions Ltd.</p>
         </div>
       </section>
     </main>

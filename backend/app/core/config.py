@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
+import re
 from dataclasses import dataclass, field
 
 
@@ -39,6 +40,9 @@ class Settings:
     # One-time first-admin setup. The password is kept out of repr() so it never reaches logs.
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: str | None = field(default=None, repr=False)
+    # Multi-company: platform bookkeeping schema and the name shown for the original (home) company.
+    platform_schema: str = "platform"
+    home_company_name: str = "Istack Integrated Solutions"
 
     @property
     def is_production(self) -> bool:
@@ -103,6 +107,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     if start >= end:
         raise ConfigError("BUSINESS_HOURS_START must be before BUSINESS_HOURS_END")
 
+    platform_schema = env.get("PLATFORM_SCHEMA", "platform")
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,40}", platform_schema):
+        raise ConfigError("PLATFORM_SCHEMA must be lowercase letters, digits and underscores")
+
     return Settings(
         env=app_env,
         database_url=database_url,
@@ -129,4 +137,6 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         db_schema=env.get("DB_SCHEMA") or None,
         bootstrap_admin_email=(env.get("BOOTSTRAP_ADMIN_EMAIL") or "").strip().lower() or None,
         bootstrap_admin_password=env.get("BOOTSTRAP_ADMIN_PASSWORD") or None,
+        platform_schema=platform_schema,
+        home_company_name=(env.get("HOME_COMPANY_NAME") or "Istack Integrated Solutions").strip()[:120],
     )

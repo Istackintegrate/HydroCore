@@ -8,11 +8,12 @@ from datetime import timedelta
 
 import jwt
 
-from app.core import security
+from app.core import security, tenancy
 from app.core.clock import ago_iso, iso, now_iso, parse_iso, utcnow
 from app.core.context import Ctx, Principal
 from app.core.db import transaction
-from app.core.errors import AppError, BusinessRuleError, Locked, TooManyRequests, Unauthorized
+from app.core.permissions import PLATFORM_ONLY
+from app.core.errors import AppError, BusinessRuleError, Forbidden, Locked, TooManyRequests, Unauthorized
 from app.repositories import sessions as sessions_repo
 from app.repositories import users as users_repo
 from app.repositories.base import Row
@@ -37,12 +38,14 @@ def _is_locked(user: Row) -> bool:
 
 def _issue(ctx: Ctx, user_id: int, family_id: str, mfa: bool) -> TokenPair:
     s = ctx.settings
-    refresh = security.new_refresh_token()
+    # The company id travels in front of the random part so a refresh can find the right schema first.
+    refresh = f"{ctx.company_id}.{security.new_refresh_token()}"
     now = utcnow()
     sessions_repo.add_refresh_token(ctx.conn, family_id=family_id, token_hash=security.hash_token(refresh),
                                     expires_at=iso(now + timedelta(days=s.refresh_token_days)), now=iso(now))
     access = security.create_access_token(user_id=user_id, session_id=family_id, mfa=mfa, secret=s.jwt_secret,
-                                          issuer=s.jwt_issuer, minutes=s.access_token_minutes)
+                                          issuer=s.jwt_issuer, minutes=s.access_token_minutes,
+                                          company_id=ctx.company_id)
     return TokenPair(access, refresh, s.access_token_minutes * 60)
 
 
@@ -69,7 +72,12 @@ def login(ctx: Ctx, email: str, password: str, otp: str | None) -> TokenPair:
     _enforce_login_rate_limit(ctx)
     invalid = Unauthorized("Email or password is incorrect", code="INVALID_CREDENTIALS")
 
-    user = users_repo.get_by_email(ctx.conn, email)
+    company = tenancy.company_for_email(ctx.conn, ctx.settings, email) or \
+        tenancy.get_company(ctx.conn, ctx.settings, tenancy.HOME_ID)
+    assert company is not None
+    if company.status != "provisioning":
+        tenancy.activate(ctx, company)
+    user = users_repo.get_by_email(ctx.conn, email) if company.status != "provisioning" else None
     if user is None:
         security.dummy_verify(password, ctx.settings.password_scrypt_n)
         _fail(ctx, email, None, "unknown_email")
@@ -80,6 +88,9 @@ def login(ctx: Ctx, email: str, password: str, otp: str | None) -> TokenPair:
     if not user["is_active"]:
         _fail(ctx, email, user["id"], "inactive")
         raise invalid
+    if company.status != "active":
+        # Only revealed to someone who already knows the password.
+        raise Forbidden("This company's account is suspended. Contact Stokvia support.", code="COMPANY_SUSPENDED")
     if _is_locked(user):
         # Only revealed to someone who already knows the password.
         security_service.record_event(ctx, "auth.login_locked_account", user_id=user["id"], resource="auth")
@@ -113,6 +124,12 @@ def login(ctx: Ctx, email: str, password: str, otp: str | None) -> TokenPair:
 
 def refresh(ctx: Ctx, refresh_token: str) -> TokenPair:
     invalid = Unauthorized("Session expired. Sign in again.", code="INVALID_REFRESH_TOKEN")
+    prefix, dot, _rest = refresh_token.partition(".")
+    company_id = int(prefix) if dot and prefix.isdigit() and len(prefix) <= 9 else tenancy.HOME_ID
+    company = tenancy.get_company(ctx.conn, ctx.settings, company_id)
+    if company is None or company.status != "active":
+        raise invalid
+    tenancy.activate(ctx, company)
     token = sessions_repo.find_refresh_token(ctx.conn, security.hash_token(refresh_token))
     if token is None:
         security_service.record_event(ctx, "auth.invalid_refresh", resource="auth")
@@ -152,16 +169,24 @@ def resolve_principal(ctx: Ctx, bearer_token: str) -> Principal:
     except jwt.PyJWTError as exc:
         security_service.record_event(ctx, "auth.invalid_token", resource="auth", details={"error": type(exc).__name__})
         raise unauthenticated from exc
+    company = tenancy.get_company(ctx.conn, ctx.settings, claims.company_id)
+    if company is None:
+        raise unauthenticated
+    if company.status != "active":
+        raise tenancy.CompanySuspended("This company's account is suspended. Contact Stokvia support.")
+    tenancy.activate(ctx, company)
     family = sessions_repo.get_family(ctx.conn, claims.session_id)
     if family is None or family["revoked_at"] is not None or family["user_id"] != claims.user_id:
         raise Unauthorized("Session has ended. Sign in again.", code="SESSION_REVOKED")
     user = users_repo.get(ctx.conn, claims.user_id)
     if user is None or not user["is_active"]:
         raise unauthenticated
+    permissions = frozenset(users_repo.permissions_for_role(ctx.conn, user["role_id"]))
+    if not company.is_home:
+        permissions = frozenset(p for p in permissions if p not in PLATFORM_ONLY)
     return Principal(
-        user_id=user["id"], email=user["email"], role=user["role"],
-        permissions=frozenset(users_repo.permissions_for_role(ctx.conn, user["role_id"])),
-        session_id=family["id"], mfa=bool(family["mfa"]),
+        user_id=user["id"], email=user["email"], role=user["role"], permissions=permissions,
+        session_id=family["id"], mfa=bool(family["mfa"]), company_id=company.id, is_platform=company.is_home,
     )
 
 
