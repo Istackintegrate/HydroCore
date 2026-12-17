@@ -2,14 +2,21 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-brand-50: #ecfeff;
-  --color-brand-100: #cffafe;
-  --color-brand-500: #0891b2;
-  --color-brand-600: #0e7490;
-  --color-brand-700: #155e75;
-  --color-brand-900: #164e63;
+
+  /* Stokvia brand: one blue ramp built around #2445E8 */
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-500: #3b5bf0;
+  --color-brand-600: #2445e8;
+  --color-brand-700: #1c37c0;
+  --color-brand-800: #182d99;
+  --color-brand-900: #162a7a;
+  --color-brand-950: #0e1a4a;
 }
 
 html { color-scheme: light; }
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+body { @apply bg-[#f5f7fb] text-slate-900 antialiased; }
+::selection { background: var(--color-brand-200); }
 :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }

@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "WATERFLOW AI", template: "%s · WATERFLOW AI" },
-  description: "Sachet water factory management by Istack Integrated Solutions Ltd.",
+  title: { default: "Stokvia", template: "%s · Stokvia" },
+  description: "Inventory, production and sales management by Istack Integrated Solutions Ltd.",
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#2445e8" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

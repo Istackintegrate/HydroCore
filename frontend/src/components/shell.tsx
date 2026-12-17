@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
+import { Logo } from "@/components/logo";
 import { Badge, Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
@@ -88,13 +89,13 @@ export function Shell({ children }: { children: ReactNode }) {
     <nav aria-label="Main" className="space-y-5 px-3 py-4">
       {groups.map((g) => (
         <div key={g.title}>
-          <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g.title}</p>
+          <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">{g.title}</p>
           <ul className="mt-1 space-y-0.5">
             {g.items.map((i) => {
               const active = pathname === i.href || pathname.startsWith(`${i.href}/`);
               return (
                 <li key={i.href}>
-                  <Link href={i.href} onClick={() => setMenu(false)} aria-current={active ? "page" : undefined} className={`block rounded-md px-2 py-1.5 text-sm ${active ? "bg-brand-50 font-medium text-brand-700" : "text-slate-600 hover:bg-slate-100"}`}>
+                  <Link href={i.href} onClick={() => setMenu(false)} aria-current={active ? "page" : undefined} className={`block rounded-lg px-2.5 py-1.5 text-sm transition ${active ? "bg-brand-600 font-medium text-white shadow-sm" : "text-slate-300 hover:bg-white/10 hover:text-white"}`}>
                     {i.label}
                   </Link>
                 </li>
@@ -108,21 +109,25 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="hidden border-r border-slate-200 bg-white lg:block">
-        <div className="flex h-14 items-center gap-2 border-b border-slate-100 px-5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">W</span>
-          <span className="font-semibold">WATERFLOW AI</span>
+      <aside className="hidden bg-brand-950 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
+        <div className="flex h-14 items-center border-b border-white/10 px-5">
+          <Logo light />
         </div>
         {nav}
       </aside>
       {menu ? (
         <div className="fixed inset-0 z-40 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/40" />
-          <aside className="relative h-full w-64 overflow-y-auto bg-white shadow-xl">{nav}</aside>
+          <aside className="relative h-full w-64 overflow-y-auto bg-brand-950 shadow-xl">
+            <div className="flex h-14 items-center border-b border-white/10 px-5">
+              <Logo light />
+            </div>
+            {nav}
+          </aside>
         </div>
       ) : null}
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur">
           <button className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
             ☰
           </button>
