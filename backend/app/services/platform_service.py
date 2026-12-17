@@ -10,7 +10,7 @@ from app.core.clock import iso, now_iso, utcnow
 from app.core.context import Ctx
 from app.core.db import transaction
 from app.core.errors import BusinessRuleError, Forbidden, NotFound
-from app.services import audit_service, security_service
+from app.services import audit_service, company_service, security_service
 
 
 def _owner_only(ctx: Ctx) -> None:
@@ -48,7 +48,8 @@ def summary(ctx: Ctx) -> dict[str, Any]:
                             "WHERE status <> 'provisioning'").fetchall()
     since = iso(utcnow() - timedelta(days=30))
     total_users = sum(_stats(ctx, r["schema_name"])["user_count"] for r in rows)
-    return {"companies": len(rows),
+    pending = int(ctx.conn.execute(f"SELECT COUNT(*) FROM {p}.applications WHERE status = 'pending'").fetchone()[0])
+    return {"pending_applications": pending, "companies": len(rows),
             "active": sum(1 for r in rows if r["status"] == "active"),
             "suspended": sum(1 for r in rows if r["status"] == "suspended"),
             "joined_last_30_days": sum(1 for r in rows if r["created_at"] >= since),
@@ -97,3 +98,43 @@ def set_status(ctx: Ctx, company_id: int, *, suspend: bool, reason: str | None) 
     updated = tenancy.get_company(ctx.conn, ctx.settings, company_id)
     assert updated is not None
     return _row(ctx, updated)
+
+
+def list_applications(ctx: Ctx, *, page: int, page_size: int, search: str | None,
+                      status: str | None) -> tuple[list[dict[str, Any]], int]:
+    _owner_only(ctx)
+    p = tenancy.platform(ctx.settings)
+    where, params = ["TRUE"], list[Any]()
+    if status:
+        where.append("status = ?")
+        params.append(status)
+    if search:
+        like = "%" + search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        where.append("(company_name ILIKE ? ESCAPE '\\' OR email::text ILIKE ? ESCAPE '\\' "
+                     "OR rc_number ILIKE ? ESCAPE '\\')")
+        params += [like, like, like]
+    clause = " AND ".join(where)
+    total = int(ctx.conn.execute(f"SELECT COUNT(*) FROM {p}.applications WHERE {clause}", params).fetchone()[0])
+    rows = ctx.conn.execute(
+        f"SELECT {company_service.APPLICATION_COLUMNS} FROM {p}.applications WHERE {clause} "
+        "ORDER BY (status = 'pending') DESC, id DESC LIMIT ? OFFSET ?",
+        [*params, page_size, (page - 1) * page_size]).fetchall()
+    return [dict(r) for r in rows], total
+
+
+def approve_application(ctx: Ctx, application_id: int) -> dict[str, Any]:
+    _owner_only(ctx)
+    company_service.approve(ctx, application_id)
+    return _application(ctx, application_id)
+
+
+def reject_application(ctx: Ctx, application_id: int, reason: str) -> dict[str, Any]:
+    _owner_only(ctx)
+    company_service.reject(ctx, application_id, reason)
+    return _application(ctx, application_id)
+
+
+def _application(ctx: Ctx, application_id: int) -> dict[str, Any]:
+    p = tenancy.platform(ctx.settings)
+    return dict(ctx.conn.execute(
+        f"SELECT {company_service.APPLICATION_COLUMNS} FROM {p}.applications WHERE id = ?", (application_id,)).fetchone())

@@ -163,7 +163,8 @@ tool data in `sources`, so every figure can be checked.
 
 Each company that registers gets its own PostgreSQL schema (`<PLATFORM_SCHEMA>_c_<id>`), so one company can never read another's rows. The original data is the owner's home company. `PLATFORM_SCHEMA` holds the company list and an email directory used to route sign-in.
 
-- `POST /api/v1/companies/register` (public, 5 per hour per IP) creates the workspace and its first administrator.
+- `POST /api/v1/companies/apply` (public, 5 per hour per IP) records an application with the details the owner needs to verify the company (CAC number, address, phone, what it does, who is applying). Nothing is created yet. The applicant's password is stored hashed, never in plain text.
+- `GET /api/v1/platform/applications`, `POST /api/v1/platform/applications/<id>/approve|reject` let the owner decide. Approving creates the private workspace and its first administrator; rejecting needs a reason. Until approval, signing in shows that the application is under review.
 - `GET /api/v1/platform/summary`, `GET /api/v1/platform/companies`, `POST /api/v1/platform/companies/<id>/suspend|reactivate` need the `platform:manage` permission, which only the home company's administrator holds.
 - A suspended company cannot sign in and its live sessions stop working at once.
 - `python -m app.cli migrate` migrates the home schema and every company schema.

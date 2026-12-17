@@ -12,7 +12,7 @@ interface Company {
   suspended_at: string | null; suspended_reason: string | null; user_count: number; active_user_count: number;
   last_login_at: string | null; admin_email: string | null; admin_name: string | null;
 }
-interface Summary { companies: number; active: number; suspended: number; joined_last_30_days: number; users: number }
+interface Summary { pending_applications: number; companies: number; active: number; suspended: number; joined_last_30_days: number; users: number }
 
 export default function PlatformPage() {
   const [page, setPage] = useState(1);
@@ -48,7 +48,8 @@ export default function PlatformPage() {
   return (
     <>
       <PageHeader title="Companies" subtitle="Every company registered on Stokvia. Only you can see this page." />
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <Stat label="Waiting for review" value={summary.data?.pending_applications ?? "—"} tone={summary.data?.pending_applications ? "amber" : undefined} />
         <Stat label="Companies" value={summary.data?.companies ?? "—"} />
         <Stat label="Active" value={summary.data?.active ?? "—"} />
         <Stat label="Suspended" value={summary.data?.suspended ?? "—"} tone={summary.data?.suspended ? "amber" : undefined} />

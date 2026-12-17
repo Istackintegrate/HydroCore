@@ -17,7 +17,7 @@ from app.core.errors import AppError, BusinessRuleError, Forbidden, Locked, TooM
 from app.repositories import sessions as sessions_repo
 from app.repositories import users as users_repo
 from app.repositories.base import Row
-from app.services import audit_service, security_service
+from app.services import audit_service, company_service, security_service
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,17 @@ def login(ctx: Ctx, email: str, password: str, otp: str | None) -> TokenPair:
         tenancy.activate(ctx, company)
     user = users_repo.get_by_email(ctx.conn, email) if company.status != "provisioning" else None
     if user is None:
-        security.dummy_verify(password, ctx.settings.password_scrypt_n)
+        pending = company_service.application_for_login(ctx, email) if company.is_home else None
+        if pending is not None and security.verify_password(password, pending["password_hash"]):
+            # Only revealed to someone who already knows the password they applied with.
+            if pending["status"] == "pending":
+                raise Forbidden("Your application is still being reviewed. You will be able to sign in once it "
+                                "is approved.", code="APPLICATION_PENDING")
+            if pending["status"] == "rejected":
+                raise Forbidden("Your application was not approved. Contact Stokvia support if you think this "
+                                "is a mistake.", code="APPLICATION_REJECTED")
+        else:
+            security.dummy_verify(password, ctx.settings.password_scrypt_n)
         _fail(ctx, email, None, "unknown_email")
         raise invalid
     if not security.verify_password(password, user["password_hash"]):

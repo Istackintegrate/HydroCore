@@ -4,22 +4,76 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from app.schemas.common import Email, Name, OutModel, Page, PageQuery, Password, StrictModel
+from app.schemas.common import Email, Name, OutModel, Page, PageQuery, Password, Phone, StrictModel
 
 CompanyName = Annotated[str, Field(min_length=2, max_length=120)]
 
 
-class RegisterCompanyIn(StrictModel):
+Line = Annotated[str, Field(min_length=2, max_length=120)]
+
+
+class ApplyIn(StrictModel):
+    """Everything the platform owner needs to check that a company is real before letting it in."""
+
     company_name: CompanyName
-    full_name: Name
+    rc_number: Annotated[str, Field(min_length=3, max_length=30, pattern=r"^[A-Za-z0-9][A-Za-z0-9 /.-]*$")]
+    business_type: Literal["limited_company", "business_name", "incorporated_trustees", "other"]
+    industry: Line
+    address: Annotated[str, Field(min_length=5, max_length=200)]
+    city: Line
+    state: Line
+    phone: Phone
+    website: Annotated[str | None, Field(max_length=200, pattern=r"^https?://\S+$")] = None
+    tin: Annotated[str | None, Field(max_length=20)] = None
+    description: Annotated[str, Field(min_length=20, max_length=1000)]
+    contact_name: Name
+    contact_role: Line
     email: Email
     password: Password
+    referral: Annotated[str | None, Field(max_length=200)] = None
+    confirm_accurate: Literal[True]
 
 
-class CompanyRegisteredOut(OutModel):
+class ApplicationReceivedOut(OutModel):
     id: int
-    name: str
-    slug: str
+    status: str
+
+
+class ApplicationOut(OutModel):
+    id: int
+    company_name: str
+    rc_number: str
+    business_type: str
+    industry: str
+    address: str
+    city: str
+    state: str
+    phone: str
+    website: str | None
+    tin: str | None
+    description: str
+    contact_name: str
+    contact_role: str
+    email: str
+    referral: str | None
+    status: str
+    review_note: str | None
+    reviewed_at: str | None
+    company_id: int | None
+    created_at: str
+
+
+class ApplicationQuery(PageQuery):
+    search: str | None = Field(None, max_length=80)
+    status: Literal["pending", "approved", "rejected"] | None = None
+
+
+class ApplicationPage(Page[ApplicationOut]):
+    pass
+
+
+class RejectIn(StrictModel):
+    reason: Annotated[str, Field(min_length=5, max_length=300)]
 
 
 class CompanyQuery(PageQuery):
@@ -52,6 +106,7 @@ class CompanyPage(Page[CompanyOut]):
 
 
 class PlatformSummaryOut(OutModel):
+    pending_applications: int
     companies: int
     active: int
     suspended: int

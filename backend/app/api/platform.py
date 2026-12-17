@@ -6,7 +6,8 @@ from flask import Blueprint
 
 from app.core.context import Ctx
 from app.core.routing import endpoint
-from app.schemas.platform import CompanyOut, CompanyPage, CompanyQuery, PlatformSummaryOut, SuspendIn
+from app.schemas.platform import (ApplicationOut, ApplicationPage, ApplicationQuery, CompanyOut, CompanyPage,
+                                  CompanyQuery, PlatformSummaryOut, RejectIn, SuspendIn)
 from app.services import platform_service
 
 bp = Blueprint("platform", __name__, url_prefix="/api/v1/platform")
@@ -37,3 +38,23 @@ def suspend(ctx: Ctx, company_id: int, body: SuspendIn) -> dict[str, Any]:
           response=CompanyOut, rate_limit=(30, 600), summary="Let a suspended company sign in again")
 def reactivate(ctx: Ctx, company_id: int) -> dict[str, Any]:
     return platform_service.set_status(ctx, company_id, suspend=False, reason=None)
+
+
+@endpoint(bp, "/applications", permission="platform:manage", query=ApplicationQuery, response=ApplicationPage,
+          summary="Company applications, waiting ones first")
+def list_applications(ctx: Ctx, query: ApplicationQuery) -> dict[str, Any]:
+    items, total = platform_service.list_applications(ctx, page=query.page, page_size=query.page_size,
+                                                      search=query.search, status=query.status)
+    return {"items": items, "page": query.page, "page_size": query.page_size, "total": total}
+
+
+@endpoint(bp, "/applications/<int:application_id>/approve", method="POST", permission="platform:manage",
+          response=ApplicationOut, rate_limit=(30, 600), summary="Approve an application and create the workspace")
+def approve_application(ctx: Ctx, application_id: int) -> dict[str, Any]:
+    return platform_service.approve_application(ctx, application_id)
+
+
+@endpoint(bp, "/applications/<int:application_id>/reject", method="POST", permission="platform:manage",
+          body=RejectIn, response=ApplicationOut, rate_limit=(30, 600), summary="Reject an application")
+def reject_application(ctx: Ctx, application_id: int, body: RejectIn) -> dict[str, Any]:
+    return platform_service.reject_application(ctx, application_id, body.reason)

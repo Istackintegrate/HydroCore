@@ -1,55 +1,75 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
-
 import RegisterPage from "../page";
 
-describe("register page", () => {
-  beforeEach(() => { replace.mockReset(); vi.restoreAllMocks(); });
+const LABELS: Record<string, string> = {
+  "Registered company name": "Acme Foods Ltd",
+  "CAC registration number": "RC 1234567",
+  Industry: "Food and beverage",
+  "Office address": "12 Market Road",
+  "City or town": "Katsina",
+  State: "Katsina",
+  "Company phone": "+2348012345678",
+  "What does your company do, and what will you use Stokvia for?": "We bottle and sell table water across the state.",
+  "Your full name": "Ada Okafor",
+  "Your role in the company": "Managing director",
+  "Work email": "ada@acme.test",
+  "Choose a password": "Strong-pass-123",
+};
 
-  function fill(password = "Strong-pass-123") {
-    fireEvent.change(screen.getByLabelText("Company name"), { target: { value: "Acme Foods" } });
-    fireEvent.change(screen.getByLabelText("Your full name"), { target: { value: "Ada Okafor" } });
-    fireEvent.change(screen.getByLabelText("Work email"), { target: { value: "ada@acme.test" } });
-    fireEvent.change(screen.getByLabelText("Password"), { target: { value: password } });
+function fill(overrides: Record<string, string> = {}) {
+  for (const [label, value] of Object.entries({ ...LABELS, ...overrides })) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
+}
+const send = () => screen.getByRole("button", { name: "Send application" });
 
-  it("keeps the button off until the password is strong enough", () => {
+describe("application page", () => {
+  beforeEach(() => vi.restoreAllMocks());
+
+  it("stays disabled until the details and the confirmation are complete", () => {
     render(<RegisterPage />);
-    fill("short1");
-    expect(screen.getByRole("button", { name: "Create company" })).toBeDisabled();
     fill();
-    expect(screen.getByRole("button", { name: "Create company" })).toBeEnabled();
+    expect(send()).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(/I confirm that these details are true/));
+    expect(send()).toBeEnabled();
+    fill({ "Choose a password": "short1" });
+    expect(send()).toBeDisabled();
+    fill({ "Registered company name": "A" });
+    expect(send()).toBeDisabled();
   });
 
-  it("registers, signs in and opens the dashboard", async () => {
+  it("sends every detail to the apply route and thanks the applicant", async () => {
     const f = vi.fn().mockResolvedValue(new Response("{}", { status: 201 }));
     vi.stubGlobal("fetch", f);
     render(<RegisterPage />);
     fill();
-    fireEvent.click(screen.getByRole("button", { name: "Create company" }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/dashboard"));
-    expect(f.mock.calls[0]?.[0]).toBe("/bff/companies/register");
-    expect(f.mock.calls[1]?.[0]).toBe("/bff/auth/login");
+    fireEvent.click(screen.getByLabelText(/I confirm that these details are true/));
+    fireEvent.click(send());
+    expect(await screen.findByText("Application received")).toBeInTheDocument();
+    expect(f.mock.calls[0]?.[0]).toBe("/bff/companies/apply");
+    const body = JSON.parse(f.mock.calls[0]?.[1].body);
+    expect(body).toMatchObject({ company_name: "Acme Foods Ltd", rc_number: "RC 1234567", state: "Katsina", confirm_accurate: true });
+    expect(body.website).toBeUndefined();
   });
 
   it("shows the server's message when the email is taken", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: { code: "EMAIL_TAKEN", message: "An account with this email already exists." } }), { status: 409 })));
     render(<RegisterPage />);
     fill();
-    fireEvent.click(screen.getByRole("button", { name: "Create company" }));
+    fireEvent.click(screen.getByLabelText(/I confirm that these details are true/));
+    fireEvent.click(send());
     expect(await screen.findByRole("alert")).toHaveTextContent("already exists");
-    expect(replace).not.toHaveBeenCalled();
+    expect(screen.queryByText("Application received")).toBeNull();
   });
 
-  it("lets people see the password they typed", () => {
+  it("lets people see the password they typed", async () => {
     render(<RegisterPage />);
     fill();
-    const input = screen.getByLabelText("Password") as HTMLInputElement;
+    const input = screen.getByLabelText("Choose a password") as HTMLInputElement;
     expect(input.type).toBe("password");
     fireEvent.click(screen.getByRole("button", { name: "Show password" }));
-    expect(input.type).toBe("text");
+    await waitFor(() => expect(input.type).toBe("text"));
   });
 });

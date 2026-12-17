@@ -4,14 +4,14 @@ import { backendUrl, errorBody, sameOrigin } from "@/lib/server/backend";
 
 export const dynamic = "force-dynamic";
 
-/** Public: a company signs itself up. No session exists yet, so nothing is attached. */
+/** Public: a company applies; nothing is created until the owner approves. No session exists yet, so nothing is attached. */
 export async function POST(req: Request) {
   if (!sameOrigin(req)) {
     return NextResponse.json(errorBody("forbidden", "Cross-site request refused"), { status: 403 });
   }
   let upstream: Response;
   try {
-    upstream = await fetch(`${backendUrl()}/api/v1/companies/register`, {
+    upstream = await fetch(`${backendUrl()}/api/v1/companies/apply`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Forwarded-For": req.headers.get("x-forwarded-for") ?? "" },
       body: await req.text(),

@@ -138,7 +138,9 @@ export function Shell({ children }: { children: ReactNode }) {
           )}
           <ul className="mt-1 space-y-0.5">
             {g.items.map((i) => {
-              const active = pathname === i.href || pathname.startsWith(`${i.href}/`);
+              const inside = pathname === i.href || pathname.startsWith(`${i.href}/`);
+              // A more specific item (for example /platform/applications) wins over its parent (/platform).
+              const active = inside && !groups.some((x) => x.items.some((o) => o.href.length > i.href.length && (pathname === o.href || pathname.startsWith(`${o.href}/`))));
               return (
                 <li key={i.href}>
                   <Link
