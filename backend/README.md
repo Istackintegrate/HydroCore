@@ -185,3 +185,14 @@ Company endpoints (`wallet:view` to read, `wallet:manage` to move money; admins 
 Platform owner endpoints (`platform:manage`, home company only): `POST /api/v1/platform/companies/<id>/wallet/credit` and `/debit` (a reason of at least 5 characters is required and kept), `GET /api/v1/platform/companies/<id>/wallet/entries`, `GET /api/v1/platform/wallet-requests`, and `POST /api/v1/platform/wallet-requests/<id>/approve` or `/reject`.
 
 There is no payment gateway. A deposit or withdrawal is a request: the owner approves it only after the cash has really moved outside the app, and approving updates the wallet and the ledger together. Every money action is written to the audit log and the security events.
+
+## Staff pay
+
+Each company keeps its own staff list (`employees`, `payroll_runs`, `payslips`, created by migration `0004_payroll.sql`). Permissions: `payroll:view` and `payroll:manage` (admin and accountant).
+
+- `GET` and `POST /api/v1/payroll/employees`, `PATCH /api/v1/payroll/employees/<id>`: salary and 10-digit bank account for each person; set `is_active` to false to stop paying someone.
+- `GET /api/v1/payroll/preview?period=YYYY-MM`: staff count, total, wallet balance, whether the month is already paid.
+- `POST /api/v1/payroll/runs` with `{"period": "YYYY-MM"}`: one transaction that debits the company wallet for the total and stores a payslip per person. A month can be paid once; if the wallet is short nothing is paid.
+- `GET /api/v1/payroll/runs` and `/runs/<id>`: past runs and their payslips (bank details), used for the payout list download.
+
+No payment provider is connected yet, so the run records the payment and produces a payout list; the company sends the transfers from its bank. Connecting Paystack or Flutterwave bulk transfers would make the last step automatic.

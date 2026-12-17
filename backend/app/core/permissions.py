@@ -42,6 +42,8 @@ PERMISSIONS: dict[str, str] = {
     "security:manage": "Investigate and resolve security alerts, unlock accounts",
     "wallet:view": "View the company wallet, its balance and its transactions",
     "wallet:manage": "Move money in the company wallet: send, request deposits and withdrawals",
+    "payroll:view": "View staff pay records and payroll runs",
+    "payroll:manage": "Add pay records and pay all staff from the company wallet",
     "platform:manage": "Platform owner only: view, suspend and reactivate every company on Stokvia",
 }
 
@@ -60,7 +62,7 @@ _READ_OPS = {
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
     "admin": ("Full access including staff and security administration", frozenset(PERMISSIONS)),
     "manager": ("Runs operations and finance; no staff or security administration", frozenset(
-        p for p in PERMISSIONS if p not in {"users:manage", "security:manage", "platform:manage", "wallet:manage"}
+        p for p in PERMISSIONS if p not in {"users:manage", "security:manage", "platform:manage", "wallet:manage", "payroll:view", "payroll:manage"}
     )),
     "storekeeper": ("Raw materials, receiving and stock control", frozenset(_READ_OPS | {
         "materials:write", "stock:issue", "stock:adjust", "procurement:receive", "procurement:write",
@@ -77,7 +79,7 @@ ROLES: dict[str, tuple[str, frozenset[str]]] = {
     })),
     "accountant": ("Finance, expenses and payments", frozenset(_READ_OPS | {
         "expenses:read", "expenses:write", "finance:read", "payments:write", "supplier_payments:write",
-        "wallet:view",
+        "wallet:view", "payroll:view", "payroll:manage",
     })),
     "viewer": ("Read-only operational view", frozenset(_READ_OPS)),
 }

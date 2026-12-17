@@ -45,6 +45,7 @@ export const NAV: NavGroup[] = [
       { href: "/finance", label: "Summary and debtors", any: ["finance:read"] },
       { href: "/expenses", label: "Expenses", any: ["expenses:read"] },
       { href: "/wallet", label: "Wallet", any: ["wallet:view"] },
+      { href: "/payroll", label: "Staff pay", any: ["payroll:view"] },
     ],
   },
   {

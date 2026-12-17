@@ -16,7 +16,7 @@ export interface WalletRequest {
 
 export const KIND_LABEL: Record<string, string> = {
   deposit: "Money added", withdrawal: "Money withdrawn", transfer_in: "Received", transfer_out: "Sent",
-  adjustment_credit: "Added by Stokvia", adjustment_debit: "Deducted by Stokvia",
+  adjustment_credit: "Added by Stokvia", adjustment_debit: "Deducted by Stokvia", payroll: "Staff pay",
 };
 
 export const STATUS_TONE = { pending: "amber", approved: "green", rejected: "red", cancelled: "slate" } as const;

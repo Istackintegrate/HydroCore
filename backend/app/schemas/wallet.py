@@ -35,7 +35,7 @@ EntryPage = Page[EntryOut]
 
 class EntryQuery(PageQuery):
     kind: Literal["deposit", "withdrawal", "transfer_in", "transfer_out", "adjustment_credit",
-                  "adjustment_debit"] | None = None
+                  "adjustment_debit", "payroll"] | None = None
 
 
 class LookupQuery(StrictModel):
