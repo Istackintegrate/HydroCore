@@ -37,4 +37,16 @@ describe("login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Email or password is incorrect");
     expect(replace).not.toHaveBeenCalled();
   });
+
+  it("lets the user reveal and hide the password they typed", () => {
+    render(<LoginPage />);
+    fill("a@b.co", "My-typed-pass-1");
+    const input = screen.getByLabelText("Password") as HTMLInputElement;
+    expect(input.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(input.type).toBe("text");
+    expect(input.value).toBe("My-typed-pass-1");
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(input.type).toBe("password");
+  });
 });
