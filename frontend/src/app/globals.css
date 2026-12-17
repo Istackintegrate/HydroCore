@@ -33,7 +33,18 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 @keyframes stk-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 176, 32, 0.55); } 50% { box-shadow: 0 0 0 7px rgba(255, 176, 32, 0); } }
 .stk-bar { transform-origin: left center; animation: stk-fill 1.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .stk-low { animation: stk-pulse 2.4s ease-in-out 1.4s infinite; }
+@keyframes stk-drift-1 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(90px, 70px) scale(1.15); } }
+@keyframes stk-drift-2 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-110px, 50px) scale(0.9); } }
+@keyframes stk-drift-3 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(120px, -80px) scale(1.12); } }
+@keyframes stk-drift-4 { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-70px, -90px) scale(1.2); } }
+@keyframes stk-rise { 0%, 100% { transform: translateY(14px); opacity: 0.7; } 50% { transform: translateY(0); opacity: 1; } }
+.stk-b1 { animation: stk-drift-1 16s ease-in-out infinite; }
+.stk-b2 { animation: stk-drift-2 19s ease-in-out infinite; }
+.stk-b3 { animation: stk-drift-3 22s ease-in-out infinite; }
+.stk-b4 { animation: stk-drift-4 14s ease-in-out infinite; }
+.stk-rise { animation: stk-rise 7s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
+  .stk-b1, .stk-b2, .stk-b3, .stk-b4, .stk-rise { animation: none; }
   html { scroll-behavior: auto; }
   .stk-bar, .stk-low { animation: none; }
 }

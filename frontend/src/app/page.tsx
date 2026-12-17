@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Logo } from "@/components/logo";
+import { Aurora } from "@/components/aurora";
 import { StockPanel } from "@/components/stock-panel";
 
 
@@ -28,7 +29,8 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="relative overflow-hidden bg-white pb-20 pt-32 sm:pt-40">
+        <section className="relative overflow-hidden pb-20 pt-32 sm:pt-40">
+          <Aurora />
           <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-[1.05fr_1fr]">
             <div>
               <h1 className="text-5xl font-bold leading-[1.02] text-brand-950 sm:text-6xl lg:text-7xl">

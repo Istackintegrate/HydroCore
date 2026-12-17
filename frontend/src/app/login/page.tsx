@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
+import { Aurora } from "@/components/aurora";
 import { Logo } from "@/components/logo";
 import { StockPanel } from "@/components/stock-panel";
 import { Button, Field, Input } from "@/components/ui";
@@ -50,15 +51,16 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_1fr]">
-      <section className="hidden border-r border-slate-200 bg-white p-12 lg:flex lg:flex-col lg:justify-between">
-        <Link href="/" aria-label="Stokvia home"><Logo /></Link>
-        <div className="max-w-md">
+      <section className="relative hidden overflow-hidden border-r border-slate-200 p-12 lg:flex lg:flex-col lg:justify-between">
+        <Aurora />
+        <Link href="/" aria-label="Stokvia home" className="relative z-10"><Logo /></Link>
+        <div className="relative z-10 max-w-md">
           <h2 className="font-display text-4xl font-bold leading-tight text-brand-950">Your stockroom, in numbers you can trust.</h2>
           <div className="mt-10">
             <StockPanel />
           </div>
         </div>
-        <p className="text-sm text-slate-500">Made by Istack Integrated Solutions Ltd.</p>
+        <p className="relative z-10 text-sm text-slate-600">Made by Istack Integrated Solutions Ltd.</p>
       </section>
 
       <section className="flex min-h-screen items-center justify-center bg-white p-6">
