@@ -12,6 +12,7 @@ interface Company {
   suspended_at: string | null; suspended_reason: string | null; user_count: number; active_user_count: number;
   last_login_at: string | null; admin_email: string | null; admin_name: string | null;
 }
+interface Demo { company_name: string; email: string; password: string }
 interface Summary { pending_applications: number; companies: number; active: number; suspended: number; joined_last_30_days: number; users: number }
 
 export default function PlatformPage() {
@@ -22,6 +23,9 @@ export default function PlatformPage() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [demo, setDemo] = useState<Demo | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
   const summary = useGet<Summary>("platform/summary");
   const list = useGet<Page<Company>>("platform/companies", { page, page_size: 20, search, status });
 
@@ -44,10 +48,29 @@ export default function PlatformPage() {
     }
   }
 
+  async function openDemo() {
+    setDemoBusy(true);
+    setDemoError(null);
+    try {
+      setDemo(await post<Demo>("platform/demo"));
+      list.reload();
+      summary.reload();
+    } catch (e) {
+      setDemoError(e instanceof ApiError ? e.message : "Could not create the demo company.");
+    } finally {
+      setDemoBusy(false);
+    }
+  }
+
   const suspending = target?.status === "active";
   return (
     <>
-      <PageHeader title="Companies" subtitle="Every company registered on Stokvia. Only you can see this page." />
+      <PageHeader
+        title="Companies"
+        subtitle="Every company registered on Stokvia. Only you can see this page."
+        actions={<Button variant="secondary" onClick={openDemo} disabled={demoBusy}>{demoBusy ? "Preparing demo…" : "See what customers get"}</Button>}
+      />
+      {demoError ? <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{demoError}</p> : null}
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Stat label="Waiting for review" value={summary.data?.pending_applications ?? "—"} tone={summary.data?.pending_applications ? "amber" : undefined} />
         <Stat label="Companies" value={summary.data?.companies ?? "—"} />
@@ -81,6 +104,24 @@ export default function PlatformPage() {
           </>
         )}
       </Card>
+      {demo ? (
+        <Modal title="Demo company ready" onClose={() => setDemo(null)}>
+          <p className="text-sm text-slate-600">
+            {demo.company_name} is a real workspace filled with sample stock, suppliers, customers, orders and expenses. This is exactly what each customer company gets.
+          </p>
+          <dl className="mt-4 space-y-2 rounded-lg bg-slate-50 p-3 text-sm">
+            <div className="flex justify-between gap-3"><dt className="text-slate-500">Email</dt><dd className="font-mono text-slate-900">{demo.email}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-slate-500">Password</dt><dd className="font-mono text-slate-900">{demo.password}</dd></div>
+          </dl>
+          <p className="mt-3 text-xs text-slate-500">
+            This password is shown once. Open the sign-in page in a private window, so you stay signed in here as the owner. Pressing the button again makes a new password.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(`${demo.email}\n${demo.password}`)}>Copy login</Button>
+            <Button onClick={() => setDemo(null)}>Done</Button>
+          </div>
+        </Modal>
+      ) : null}
       {target ? (
         <Modal title={suspending ? `Suspend ${target.name}?` : `Reactivate ${target.name}?`} onClose={close}>
           <p className="mb-3 text-sm text-slate-600">

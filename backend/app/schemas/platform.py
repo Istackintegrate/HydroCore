@@ -112,3 +112,10 @@ class PlatformSummaryOut(OutModel):
     suspended: int
     joined_last_30_days: int
     users: int
+
+
+class DemoOut(OutModel):
+    company_id: int
+    company_name: str
+    email: str
+    password: str

@@ -90,6 +90,7 @@ def ensure_platform(conn: Conn, settings: Settings) -> None:
                 suspended_at TEXT,
                 suspended_reason TEXT
             );
+            ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS demo BOOLEAN NOT NULL DEFAULT FALSE;
             CREATE TABLE IF NOT EXISTS {p}.directory (
                 email public.citext PRIMARY KEY,
                 company_id BIGINT NOT NULL REFERENCES {p}.companies (id) ON DELETE CASCADE

@@ -168,3 +168,4 @@ Each company that registers gets its own PostgreSQL schema (`<PLATFORM_SCHEMA>_c
 - `GET /api/v1/platform/summary`, `GET /api/v1/platform/companies`, `POST /api/v1/platform/companies/<id>/suspend|reactivate` need the `platform:manage` permission, which only the home company's administrator holds.
 - A suspended company cannot sign in and its live sessions stop working at once.
 - `python -m app.cli migrate` migrates the home schema and every company schema.
+- `POST /api/v1/platform/demo` (owner only) creates or refreshes a demo company filled with sample stock, suppliers, customers, orders, expenses and equipment, and returns its sign-in once. Creating a company runs the database migrations, so the API function is allowed up to 60 seconds (`vercel.json`).

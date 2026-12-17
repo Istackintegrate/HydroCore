@@ -7,8 +7,8 @@ from flask import Blueprint
 from app.core.context import Ctx
 from app.core.routing import endpoint
 from app.schemas.platform import (ApplicationOut, ApplicationPage, ApplicationQuery, CompanyOut, CompanyPage,
-                                  CompanyQuery, PlatformSummaryOut, RejectIn, SuspendIn)
-from app.services import platform_service
+                                  CompanyQuery, DemoOut, PlatformSummaryOut, RejectIn, SuspendIn)
+from app.services import demo_service, platform_service
 
 bp = Blueprint("platform", __name__, url_prefix="/api/v1/platform")
 
@@ -58,3 +58,9 @@ def approve_application(ctx: Ctx, application_id: int) -> dict[str, Any]:
           body=RejectIn, response=ApplicationOut, rate_limit=(30, 600), summary="Reject an application")
 def reject_application(ctx: Ctx, application_id: int, body: RejectIn) -> dict[str, Any]:
     return platform_service.reject_application(ctx, application_id, body.reason)
+
+
+@endpoint(bp, "/demo", method="POST", permission="platform:manage", response=DemoOut, rate_limit=(10, 3600),
+          summary="Create the demo company with sample data, or give it a fresh password. Shown once.")
+def demo(ctx: Ctx) -> dict[str, Any]:
+    return demo_service.create_or_refresh(ctx)

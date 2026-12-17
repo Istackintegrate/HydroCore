@@ -306,3 +306,43 @@ def test_a_failed_approval_leaves_nothing_behind(client: FlaskClient, register: 
     owner = sign_in(client, "gatekeeper@home.test", TEST_PASSWORD)
     assert client.post(f"/api/v1/platform/applications/{pending['id']}/approve", headers=owner).status_code == 200
     assert sign_in(client, "x@broken.test")
+
+
+# ---------------- demo company ----------------
+
+def test_owner_can_create_a_demo_company_full_of_sample_data(client: FlaskClient, make_user: Callable[..., TestUser],
+                                                             login: Callable[..., dict[str, str]]) -> None:
+    owner = login(make_user("admin", email="owner@home.test"))
+    resp = client.post("/api/v1/platform/demo", headers=owner)
+    assert resp.status_code == 200, resp.get_json()
+    creds = resp.get_json()
+    assert creds["email"] == "demo@stokvia.test" and len(creds["password"]) >= 12
+
+    demo = sign_in(client, creds["email"], creds["password"])
+    me = client.get("/api/v1/auth/me", headers=demo).get_json()
+    assert me["role"] == "admin" and "platform:manage" not in me["permissions"]
+    assert client.get("/api/v1/platform/companies", headers=demo).status_code == 403
+
+    def total(path: str) -> int:
+        return client.get(path, headers=demo).get_json()["total"]
+
+    assert total("/api/v1/materials") == 6 and total("/api/v1/suppliers") == 3 and total("/api/v1/customers") == 3
+    assert total("/api/v1/sales-orders") == 4 and total("/api/v1/expenses") == 4 and total("/api/v1/equipment") == 3
+    dash = client.get("/api/v1/dashboard", headers=demo)
+    assert dash.status_code == 200
+    # The owner's own workspace stays empty of it.
+    assert client.get("/api/v1/materials", headers=owner).get_json()["total"] == 0
+
+    # Running it again hands out a new password, keeps the same data, and revokes the old password.
+    again = client.post("/api/v1/platform/demo", headers=owner).get_json()
+    assert again["company_id"] == creds["company_id"] and again["password"] != creds["password"]
+    assert client.post("/api/v1/auth/login", json={"email": creds["email"], "password": creds["password"]}
+                       ).status_code == 401
+    assert total("/api/v1/materials") == 6
+    sign_in(client, again["email"], again["password"])
+
+
+def test_only_the_owner_can_create_the_demo_company(client: FlaskClient, register: Callable[..., Any]) -> None:
+    register("Alpha Ltd", "a@alpha.test")
+    assert client.post("/api/v1/platform/demo", headers=sign_in(client, "a@alpha.test")).status_code == 403
+    assert client.post("/api/v1/platform/demo").status_code == 401
