@@ -2,6 +2,17 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The old address sends everyone to the Stokvia address.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "hydrocore-two.vercel.app" }],
+        destination: "https://stokvia-app.vercel.app/:path*",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {
