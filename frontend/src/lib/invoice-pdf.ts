@@ -79,6 +79,6 @@ export async function downloadInvoicePdf(d: InvoiceDoc): Promise<void> {
   const qy = Math.max(y + 10, 640);
   doc.addImage(qr, "PNG", M, qy, 80, 80);
   doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(90).text("Scan to view this invoice online", M + 92, qy + 36).text(d.url, M + 92, qy + 50);
-  doc.setFontSize(8).text(`Issued with Stokvia`, W - M, qy + 76, { align: "right" });
+  doc.setFontSize(8).text(`Issued with HydroCore`, W - M, qy + 76, { align: "right" });
   doc.save(`${d.number}.pdf`);
 }

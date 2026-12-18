@@ -1,4 +1,4 @@
-/** Stokvia mark: three staggered stock bars that read as an S. No background tile. The middle bar is the signal colour. */
+/** HydroCore mark: three staggered stock bars. No background tile. The middle bar is the signal colour. */
 export function LogoMark({ size = 32, light = false }: { size?: number; light?: boolean }) {
   const bar = light ? "#ffffff" : "#2445e8";
   return (
@@ -14,7 +14,7 @@ export function Logo({ light = false, size = 32 }: { light?: boolean; size?: num
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark light={light} size={size} />
-      <span className={`font-display text-xl font-bold tracking-tight ${light ? "text-white" : "text-slate-900"}`}>stokvia</span>
+      <span className={`font-display text-xl font-bold tracking-tight ${light ? "text-white" : "text-slate-900"}`}>hydrocore</span>
     </span>
   );
 }

@@ -86,7 +86,7 @@ def login(ctx: Ctx, email: str, password: str, otp: str | None) -> TokenPair:
                 raise Forbidden("Your application is still being reviewed. You will be able to sign in once it "
                                 "is approved.", code="APPLICATION_PENDING")
             if pending["status"] == "rejected":
-                raise Forbidden("Your application was not approved. Contact Stokvia support if you think this "
+                raise Forbidden("Your application was not approved. Contact HydroCore support if you think this "
                                 "is a mistake.", code="APPLICATION_REJECTED")
         else:
             security.dummy_verify(password, ctx.settings.password_scrypt_n)
@@ -100,7 +100,7 @@ def login(ctx: Ctx, email: str, password: str, otp: str | None) -> TokenPair:
         raise invalid
     if company.status != "active":
         # Only revealed to someone who already knows the password.
-        raise Forbidden("This company's account is suspended. Contact Stokvia support.", code="COMPANY_SUSPENDED")
+        raise Forbidden("This company's account is suspended. Contact HydroCore support.", code="COMPANY_SUSPENDED")
     if _is_locked(user):
         # Only revealed to someone who already knows the password.
         security_service.record_event(ctx, "auth.login_locked_account", user_id=user["id"], resource="auth")
@@ -183,7 +183,7 @@ def resolve_principal(ctx: Ctx, bearer_token: str) -> Principal:
     if company is None:
         raise unauthenticated
     if company.status != "active":
-        raise tenancy.CompanySuspended("This company's account is suspended. Contact Stokvia support.")
+        raise tenancy.CompanySuspended("This company's account is suspended. Contact HydroCore support.")
     tenancy.activate(ctx, company)
     family = sessions_repo.get_family(ctx.conn, claims.session_id)
     if family is None or family["revoked_at"] is not None or family["user_id"] != claims.user_id:

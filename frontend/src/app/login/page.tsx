@@ -53,7 +53,7 @@ export default function LoginPage() {
     <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_1fr]">
       <section className="relative hidden overflow-hidden p-12 lg:flex lg:flex-col lg:justify-between">
         <Aurora />
-        <Link href="/" aria-label="Stokvia home" className="relative z-10"><Logo light /></Link>
+        <Link href="/" aria-label="HydroCore home" className="relative z-10"><Logo light /></Link>
         <div className="relative z-10 max-w-md">
           <h2 className="font-display text-4xl font-bold leading-tight text-white">Your stockroom, in numbers you can trust.</h2>
           <div className="mt-10">
@@ -66,7 +66,7 @@ export default function LoginPage() {
       <section className="flex min-h-screen items-center justify-center bg-white p-6">
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
-            <Link href="/" aria-label="Stokvia home"><Logo /></Link>
+            <Link href="/" aria-label="HydroCore home"><Logo /></Link>
           </div>
           <h1 className="text-3xl font-bold text-slate-900">Welcome back</h1>
           <p className="mb-6 mt-1 text-sm text-slate-500">Sign in to your stockroom.</p>

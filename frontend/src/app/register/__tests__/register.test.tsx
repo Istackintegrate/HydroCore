@@ -11,7 +11,7 @@ const LABELS: Record<string, string> = {
   "City or town": "Katsina",
   State: "Katsina",
   "Company phone": "+2348012345678",
-  "What does your company do, and what will you use Stokvia for?": "We bottle and sell table water across the state.",
+  "What does your company do, and what will you use HydroCore for?": "We bottle and sell table water across the state.",
   "Your full name": "Ada Okafor",
   "Your role in the company": "Managing director",
   "Work email": "ada@acme.test",

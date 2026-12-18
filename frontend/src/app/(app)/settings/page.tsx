@@ -117,7 +117,7 @@ function CompanyCard({ company, canEdit, onSaved }: { company: Company; canEdit:
         </Field>
         <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3" disabled={ro}>
           <legend className="px-1 text-sm font-medium text-slate-700">Your bank account</legend>
-          <p className="text-xs text-slate-500">Where your customers pay you. Stokvia does not hold your money. This account is shown on your invoices.</p>
+          <p className="text-xs text-slate-500">Where your customers pay you. HydroCore does not hold your money. This account is shown on your invoices.</p>
           {ro ? (
             <p className="text-sm text-slate-700">{f.bank_name ? `${f.bank_name}, ${f.account_number}, ${f.account_name}` : "Not added yet."}</p>
           ) : (

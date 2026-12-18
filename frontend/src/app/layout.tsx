@@ -6,7 +6,7 @@ import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Stokvia", template: "%s · Stokvia" },
+  title: { default: "HydroCore", template: "%s · HydroCore" },
   description: "Inventory, production and sales management by Istack Integrated Solutions Ltd.",
   robots: { index: false, follow: false },
 };

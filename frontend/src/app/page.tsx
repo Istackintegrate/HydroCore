@@ -37,7 +37,7 @@ export default function Home() {
                 Know what is on your shelf before a customer asks.
               </h1>
               <p className="mt-6 max-w-lg text-lg leading-relaxed text-brand-100">
-                Stokvia keeps your stock, purchasing, production and sales in one place, and records who changed what, so the numbers on screen match the shelf.
+                HydroCore keeps your stock, purchasing, production and sales in one place, and records who changed what, so the numbers on screen match the shelf.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Link href="/login" className="rounded-xl bg-signal-400 px-6 py-3.5 text-base font-semibold text-brand-950 shadow-lg shadow-black/20 transition hover:bg-signal-300">Sign in</Link>
@@ -71,7 +71,7 @@ export default function Home() {
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 lg:grid-cols-2">
             <div>
               <h2 className="text-4xl font-bold leading-tight sm:text-5xl">The person who raises an order cannot approve it.</h2>
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-brand-200">Stokvia separates duties by design, so one mistake, or one dishonest day, cannot quietly move your stock or your money.</p>
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-brand-200">HydroCore separates duties by design, so one mistake, or one dishonest day, cannot quietly move your stock or your money.</p>
             </div>
             <ul className="space-y-4">
               {[
@@ -90,7 +90,7 @@ export default function Home() {
 
         <section className="mx-auto max-w-6xl px-5 py-24">
           <div className="flex flex-col items-start justify-between gap-8 rounded-3xl bg-brand-600 p-10 text-white sm:p-14 lg:flex-row lg:items-center">
-            <h2 className="max-w-xl text-3xl font-bold leading-tight sm:text-4xl">See Stokvia running on your own stock.</h2>
+            <h2 className="max-w-xl text-3xl font-bold leading-tight sm:text-4xl">See HydroCore running on your own stock.</h2>
             <Link href="/register" className="rounded-xl bg-white px-7 py-3.5 text-base font-semibold text-brand-700 shadow-lg transition hover:bg-brand-50">Register your company</Link>
           </div>
         </section>
@@ -99,7 +99,7 @@ export default function Home() {
       <footer className="border-t border-slate-200 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-5 text-sm text-slate-500 sm:flex-row sm:items-center">
           <Logo size={26} />
-          <p>Stokvia is made by Istack Integrated Solutions Ltd., Katsina, Nigeria.</p>
+          <p>HydroCore is made by Istack Integrated Solutions Ltd., Katsina, Nigeria.</p>
         </div>
       </footer>
     </div>

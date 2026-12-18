@@ -70,7 +70,7 @@ export default function PlatformPage() {
     <>
       <PageHeader
         title="Companies"
-        subtitle="Every company registered on Stokvia. Only you can see this page."
+        subtitle="Every company registered on HydroCore. Only you can see this page."
         actions={<Button variant="secondary" onClick={openDemo} disabled={demoBusy}>{demoBusy ? "Preparing demo…" : "See what customers get"}</Button>}
       />
       {demoError ? <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{demoError}</p> : null}

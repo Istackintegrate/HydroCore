@@ -52,7 +52,7 @@ export default function WalletPage() {
 
   return (
     <>
-      <PageHeader title="Wallet" subtitle="Your company's money on Stokvia. Send it to another company, or ask to add or take out cash." />
+      <PageHeader title="Wallet" subtitle="Your company's money on HydroCore. Send it to another company, or ask to add or take out cash." />
       {wallet.error ? <ErrorNote error={wallet.error} onRetry={wallet.reload} /> : !wallet.data ? <Spinner /> : (
         <section aria-label="Balance" className="relative mb-5 overflow-hidden rounded-xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-600 p-5 text-white shadow-sm sm:p-6">
           <p className="text-sm text-brand-100">Available balance</p>
@@ -237,8 +237,8 @@ function RequestDialog({ kind, balance, onClose, onDone }: { kind: "deposit" | "
     <Modal title={deposit ? "Add money" : "Withdraw money"} onClose={busy ? () => undefined : onClose}>
       <p className="mb-3 text-sm text-slate-600">
         {deposit
-          ? "Pay the amount to Stokvia by bank transfer, then tell us here with the transfer reference. Your wallet is topped up as soon as Stokvia confirms the payment."
-          : "Say how much you want paid out. Your wallet is reduced, and the cash is sent to you, once Stokvia approves the request."}
+          ? "Pay the amount to HydroCore by bank transfer, then tell us here with the transfer reference. Your wallet is topped up as soon as HydroCore confirms the payment."
+          : "Say how much you want paid out. Your wallet is reduced, and the cash is sent to you, once HydroCore approves the request."}
       </p>
       <div className="space-y-3">
         <MoneyField label="Amount" value={amount} onChange={setAmount}

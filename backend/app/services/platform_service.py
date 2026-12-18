@@ -1,4 +1,4 @@
-"""Platform owner tools: see every company on Stokvia and suspend or reactivate one."""
+"""Platform owner tools: see every company on HydroCore and suspend or reactivate one."""
 
 from __future__ import annotations
 

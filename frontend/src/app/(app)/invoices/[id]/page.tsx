@@ -133,7 +133,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             <span className="font-medium">Pay to:</span> {c.bank_name}, {c.account_number}{c.account_name ? `, ${c.account_name}` : ""}
           </p>
         ) : null}
-        <p className="mt-6 text-center text-xs text-slate-400">Issued with Stokvia</p>
+        <p className="mt-6 text-center text-xs text-slate-400">Issued with HydroCore</p>
       </article>
     </>
   );

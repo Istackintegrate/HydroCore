@@ -45,7 +45,7 @@ PERMISSIONS: dict[str, str] = {
     "settings:manage": "Edit the company profile and settings",
     "payroll:view": "View staff pay records and payroll runs",
     "payroll:manage": "Add pay records and pay all staff from the company wallet",
-    "platform:manage": "Platform owner only: view, suspend and reactivate every company on Stokvia",
+    "platform:manage": "Platform owner only: view, suspend and reactivate every company on HydroCore",
 }
 
 # Never granted inside a customer company; only the home (owner) company can hold these.
