@@ -63,3 +63,18 @@ export const NAV: NavGroup[] = [
 export function visibleNav(can: (p: string) => boolean): NavGroup[] {
   return NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.any.length === 0 || i.any.some(can)) })).filter((g) => g.items.length > 0);
 }
+
+/**
+ * Whether the person may open a page. A page that belongs to a menu item needs that item's permission, so typing
+ * an address by hand gets no further than clicking would. The longest matching item decides
+ * (/platform/money is judged by its own rule, not by /platform). Pages outside the menu are open to everyone signed in.
+ */
+export function canOpen(pathname: string, can: (p: string) => boolean): boolean {
+  let best: NavItem | null = null;
+  for (const g of NAV) {
+    for (const i of g.items) {
+      if ((pathname === i.href || pathname.startsWith(`${i.href}/`)) && (!best || i.href.length > best.href.length)) best = i;
+    }
+  }
+  return !best || best.any.length === 0 || best.any.some(can);
+}

@@ -97,6 +97,9 @@ def ensure_platform(conn: Conn, settings: Settings) -> None:
             ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS website TEXT;
             ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS about TEXT;
             ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS logo TEXT;
+            ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS bank_name TEXT;
+            ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS account_number TEXT;
+            ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS account_name TEXT;
             CREATE TABLE IF NOT EXISTS {p}.directory (
                 email public.citext PRIMARY KEY,
                 company_id BIGINT NOT NULL REFERENCES {p}.companies (id) ON DELETE CASCADE

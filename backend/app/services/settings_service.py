@@ -13,7 +13,7 @@ from app.core.db import transaction
 from app.core.errors import BusinessRuleError, NotFound
 from app.services import audit_service
 
-COMPANY_FIELDS = ("phone", "address", "city", "state", "website", "about")
+COMPANY_FIELDS = ("phone", "address", "city", "state", "website", "about", "bank_name", "account_number", "account_name")
 
 
 def update_profile(ctx: Ctx, data: dict[str, Any]) -> dict[str, Any]:
@@ -53,6 +53,14 @@ def update_company(ctx: Ctx, data: dict[str, Any]) -> dict[str, Any]:
         raise BusinessRuleError("The company name cannot be empty", code="INVALID_NAME")
     if not clean:
         raise BusinessRuleError("Nothing to change", code="NO_CHANGE")
+    bank_keys = {"bank_name", "account_number", "account_name"}
+    if bank_keys & clean.keys():
+        # The bank account is one unit: either all three are set or all are empty.
+        current = get_company(ctx)
+        merged = {k: clean.get(k, current[k]) for k in bank_keys}
+        if any(merged.values()) and not all(merged.values()):
+            raise BusinessRuleError("Give the bank, the 10-digit account number and the account name together",
+                                    code="INCOMPLETE_BANK_ACCOUNT")
     p = tenancy.platform(ctx.settings)
     with transaction(ctx.conn):
         cols = list(clean)

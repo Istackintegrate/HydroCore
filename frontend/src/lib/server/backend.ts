@@ -5,7 +5,7 @@ import type { NextResponse } from "next/server";
 
 export const AT_COOKIE = "hc_at";
 export const RT_COOKIE = "hc_rt";
-const REFRESH_DAYS = 7;
+const REFRESH_DAYS = 1;
 
 export interface Tokens {
   access_token: string;
@@ -23,7 +23,8 @@ export function cookieOptions(maxAge: number) {
   return {
     httpOnly: true,
     sameSite: "strict" as const,
-    secure: process.env.COOKIE_SECURE === "true",
+    // Secure by default in production; only an explicit COOKIE_SECURE=false (plain http) turns it off.
+    secure: process.env.COOKIE_SECURE === "true" || (process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false"),
     path: "/",
     maxAge,
   };

@@ -15,7 +15,7 @@ interface Order {
   customer_name: string | null; subtotal_kobo: number; discount_kobo: number;
   lines: Array<{ id: number; product_name: string; quantity_bags: number; unit_price_kobo: number; line_total_kobo: number }>;
 }
-interface Company { name: string; logo: string | null; phone: string | null; address: string | null; city: string | null; state: string | null }
+interface Company { bank_name?: string | null; account_number?: string | null; account_name?: string | null; name: string; logo: string | null; phone: string | null; address: string | null; city: string | null; state: string | null }
 
 export default function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -128,6 +128,11 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             <div className="flex justify-between font-semibold"><dt>Balance due</dt><dd>{formatKobo(i.total_kobo - i.amount_paid_kobo)}</dd></div>
           </dl>
         </div>
+        {c.bank_name && c.account_number ? (
+          <p className="mt-5 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 print:bg-transparent print:px-0">
+            <span className="font-medium">Pay to:</span> {c.bank_name}, {c.account_number}{c.account_name ? `, ${c.account_name}` : ""}
+          </p>
+        ) : null}
         <p className="mt-6 text-center text-xs text-slate-400">Issued with Stokvia</p>
       </article>
     </>

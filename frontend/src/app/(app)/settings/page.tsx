@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
+import { BankField } from "@/components/bank-field";
 import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Spinner } from "@/components/ui";
 import { ApiError, del, patch, put } from "@/lib/api";
 import { notifyCompanyChanged } from "@/lib/company";
@@ -10,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { titleCase } from "@/lib/format";
 import { useGet } from "@/lib/hooks";
 
-interface Company { logo: string | null; id: number; name: string; status: string; phone: string | null; address: string | null; city: string | null; state: string | null; website: string | null; about: string | null }
+interface Company { bank_name: string | null; account_number: string | null; account_name: string | null; logo: string | null; id: number; name: string; status: string; phone: string | null; address: string | null; city: string | null; state: string | null; website: string | null; about: string | null }
 
 export default function SettingsPage() {
   const { user, can, refresh } = useAuth();
@@ -86,7 +87,7 @@ function ProfileCard({ onSaved }: { onSaved: () => void | Promise<void> }) {
 }
 
 function CompanyCard({ company, canEdit, onSaved }: { company: Company; canEdit: boolean; onSaved: () => void }) {
-  const [f, setF] = useState({ name: company.name, phone: company.phone ?? "", address: company.address ?? "", city: company.city ?? "", state: company.state ?? "", website: company.website ?? "", about: company.about ?? "" });
+  const [f, setF] = useState({ name: company.name, phone: company.phone ?? "", address: company.address ?? "", city: company.city ?? "", state: company.state ?? "", website: company.website ?? "", about: company.about ?? "", bank_name: company.bank_name ?? "", account_number: company.account_number ?? "", account_name: company.account_name ?? "" });
   const s = useSave("company", onSaved);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const changed = (Object.keys(f) as (keyof typeof f)[]).some((k) => f[k].trim() !== (company[k] ?? ""));
@@ -113,8 +114,23 @@ function CompanyCard({ company, canEdit, onSaved }: { company: Company; canEdit:
         <Field label="About the business" hint="A line or two. Up to 500 characters.">
           {(id, d) => <textarea id={id} aria-describedby={d} rows={3} maxLength={500} value={f.about} onChange={set("about")} readOnly={ro} className="block w-full rounded-md border-0 px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-500" />}
         </Field>
+        <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3" disabled={ro}>
+          <legend className="px-1 text-sm font-medium text-slate-700">Your bank account</legend>
+          <p className="text-xs text-slate-500">Where your customers pay you. Stokvia does not hold your money. This account is shown on your invoices.</p>
+          {ro ? (
+            <p className="text-sm text-slate-700">{f.bank_name ? `${f.bank_name}, ${f.account_number}, ${f.account_name}` : "Not added yet."}</p>
+          ) : (
+            <>
+              <BankField value={f.bank_name} onChange={(b) => setF((x) => ({ ...x, bank_name: b }))} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Account number" error={f.account_number && !/^\d{10}$/.test(f.account_number) ? "Enter the 10 digits." : undefined}>{(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" autoComplete="off" maxLength={10} value={f.account_number} onChange={(e) => setF((x) => ({ ...x, account_number: e.target.value.replace(/\D/g, "") }))} />}</Field>
+                <Field label="Account name">{(id) => <Input id={id} maxLength={120} autoComplete="off" value={f.account_name} onChange={set("account_name")} />}</Field>
+              </div>
+            </>
+          )}
+        </fieldset>
         <Feedback error={s.error} saved={s.saved} />
-        {canEdit ? <Button type="submit" disabled={s.busy || !changed || !f.name.trim()}>{s.busy ? "Saving…" : "Save company"}</Button> : <p className="text-xs text-slate-500">Only an admin can change company details.</p>}
+        {canEdit ? <Button type="submit" disabled={s.busy || !changed || !f.name.trim() || (!!f.account_number && !/^\d{10}$/.test(f.account_number))}>{s.busy ? "Saving…" : "Save company"}</Button> : <p className="text-xs text-slate-500">Only an admin can change company details.</p>}
       </form>
     </Card>
   );

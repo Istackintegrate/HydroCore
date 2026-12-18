@@ -12,7 +12,7 @@ import { formatDateTime, titleCase } from "@/lib/format";
 import { COMPANY_EVENT } from "@/lib/company";
 import { useGet } from "@/lib/hooks";
 import { post } from "@/lib/api";
-import { visibleNav } from "@/lib/nav";
+import { canOpen, visibleNav } from "@/lib/nav";
 
 interface Notification {
   id: number;
@@ -132,15 +132,44 @@ function readCollapsed() {
   }
 }
 
-function CompanyBadge() {
+const IDLE_MS = 30 * 60 * 1000;
+
+/** The company logo (or, for an admin with none yet, a prompt to add one), then the person's role. */
+function Identity() {
+  const { user, can } = useAuth();
   const { data, reload } = useGet<{ name: string; logo: string | null }>("company");
   useEffect(() => {
     window.addEventListener(COMPANY_EVENT, reload);
     return () => window.removeEventListener(COMPANY_EVENT, reload);
   }, [reload]);
-  if (!data?.logo) return null;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={data.logo} alt={`${data.name} logo`} title={data.name} className="h-8 w-8 rounded-md object-contain ring-1 ring-slate-200" />;
+  const canBrand = can("settings:manage");
+  return (
+    <>
+      {data?.logo ? (
+        <Link href="/settings" title={data.name} aria-label={`${data.name}: company settings`} className="shrink-0 rounded-md">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={data.logo} alt="" className="h-9 w-9 rounded-md object-contain ring-1 ring-slate-200" />
+        </Link>
+      ) : data && canBrand ? (
+        <Link href="/settings" title="Add your company logo" aria-label="Add your company logo" className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-slate-400 ring-1 ring-dashed ring-slate-300 hover:text-brand-600 hover:ring-brand-400">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M12 8v8M8 12h8" /></svg>
+        </Link>
+      ) : null}
+      <Link href="/account" title={`${user.full_name}: your account`} aria-label={`${user.full_name}, ${titleCase(user.role)}: your account`} className="text-sm font-medium text-slate-800 hover:underline">
+        {titleCase(user.role)}
+      </Link>
+    </>
+  );
+}
+
+function NoAccess() {
+  return (
+    <div role="alert" className="mx-auto mt-10 max-w-md rounded-xl bg-white p-6 text-center shadow-sm ring-1 ring-slate-200">
+      <h1 className="text-lg font-semibold text-slate-900">You do not have access to this page</h1>
+      <p className="mt-2 text-sm text-slate-600">Your role does not include it. If you need it, ask your company admin.</p>
+      <Link href="/settings" className="mt-4 inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Go to my settings</Link>
+    </div>
+  );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -151,6 +180,21 @@ export function Shell({ children }: { children: ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
   const groups = visibleNav(can);
+
+  // Signs the person out after a long quiet spell, so a phone or shop computer left open is not left signed in.
+  useEffect(() => {
+    let timer = window.setTimeout(() => void logout(), IDLE_MS);
+    const bump = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void logout(), IDLE_MS);
+    };
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    events.forEach((e) => window.addEventListener(e, bump, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, bump));
+    };
+  }, [logout]);
 
   function toggleCollapsed() {
     try {
@@ -251,12 +295,8 @@ export function Shell({ children }: { children: ReactNode }) {
             </button>
           </div>
           <div className="flex items-center gap-3">
-            <CompanyBadge />
             <Bell />
-            <div className="text-right leading-tight">
-              <Link href="/account" className="text-sm font-medium text-slate-800 hover:underline">{user.full_name}</Link>
-              <p className="text-xs text-slate-500">{titleCase(user.role)}</p>
-            </div>
+            <Identity />
             <Button variant="secondary" onClick={() => setConfirmOut(true)}>
               Sign out
             </Button>
@@ -267,7 +307,7 @@ export function Shell({ children }: { children: ReactNode }) {
             Two-factor authentication is off for your account. <Link href="/account" className="font-medium underline">Turn it on</Link> to manage staff and security.
           </div>
         ) : null}
-        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-clip p-4 sm:p-6">{children}</main>
+        <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 overflow-x-clip p-4 sm:p-6">{canOpen(pathname, can) ? children : <NoAccess />}</main>
       </div>
       {confirmOut ? (
         <Modal title="Sign out?" onClose={() => (signingOut ? undefined : setConfirmOut(false))}>

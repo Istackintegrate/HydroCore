@@ -27,6 +27,9 @@ class CompanyProfileIn(StrictModel):
     state: Short | None = None
     website: Annotated[str | None, Field(max_length=200, pattern=r"^(https?://)?[^\s]+\.[^\s]+$")] = None
     about: Annotated[str | None, Field(max_length=500)] = None
+    bank_name: Annotated[str | None, Field(max_length=80)] = None
+    account_number: Annotated[str | None, Field(pattern=r"^(\d{10})?$")] = None
+    account_name: Annotated[str | None, Field(max_length=120)] = None
 
 
 class CompanyProfileOut(OutModel):
@@ -40,6 +43,9 @@ class CompanyProfileOut(OutModel):
     website: str | None
     about: str | None
     logo: str | None = None
+    bank_name: str | None = None
+    account_number: str | None = None
+    account_name: str | None = None
 
 
 class LogoIn(StrictModel):

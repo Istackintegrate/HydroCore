@@ -87,3 +87,20 @@ def test_logo_rules_type_content_size_and_who(client: FlaskClient, register: Cal
     assert client.put("/api/v1/company/logo", headers=as_role("manager"), json={"logo": _PNG}).status_code == 403
     assert client.delete("/api/v1/company/logo", headers=as_role("viewer")).status_code == 403
     assert client.put("/api/v1/company/logo", json={"logo": _PNG}).status_code == 401
+
+
+def test_company_bank_account_is_all_or_nothing_and_validated(client: FlaskClient, register: Callable[..., Any],  # noqa: F811
+                                                              as_role: Callable[[str], dict[str, str]]) -> None:
+    register("Bank Foods", "boss@bank.test")
+    h = sign_in(client, "boss@bank.test")
+    ok = {"bank_name": "GTBank", "account_number": "0123456789", "account_name": "Bank Foods Ltd"}
+    r = client.patch("/api/v1/company", headers=h, json=ok)
+    assert r.status_code == 200 and r.get_json()["account_number"] == "0123456789"
+    assert client.patch("/api/v1/company", headers=h, json={"account_number": "12345"}).status_code == 422
+    assert client.patch("/api/v1/company", headers=h, json={"account_number": "12345abcde"}).status_code == 422
+    # Clearing only one part would leave a half account behind.
+    assert client.patch("/api/v1/company", headers=h, json={"account_name": ""}).status_code == 422
+    clear = {"bank_name": "", "account_number": "", "account_name": ""}
+    assert client.patch("/api/v1/company", headers=h, json=clear).get_json()["bank_name"] is None
+    assert client.patch("/api/v1/company", headers=h, json={"bank_name": "GTBank"}).status_code == 422
+    assert client.patch("/api/v1/company", headers=as_role("manager"), json=ok).status_code == 403

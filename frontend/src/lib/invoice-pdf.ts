@@ -11,7 +11,7 @@ export interface InvoiceDoc {
   discount: number;
   total: number;
   paid: number;
-  company: { name: string; logo: string | null; phone: string | null; address: string | null; city: string | null; state: string | null };
+  company: { bank_name?: string | null; account_number?: string | null; account_name?: string | null; name: string; logo: string | null; phone: string | null; address: string | null; city: string | null; state: string | null };
   url: string;
 }
 
@@ -68,6 +68,12 @@ export async function downloadInvoicePdf(d: InvoiceDoc): Promise<void> {
   row("Total", ngn(d.total), true);
   row("Paid", ngn(d.paid));
   row("Balance due", ngn(d.total - d.paid), true);
+
+  if (d.company.bank_name && d.company.account_number) {
+    y += 6;
+    doc.setFont("helvetica", "bold").setFontSize(10).setTextColor(20).text("Pay to", M, y);
+    doc.setFont("helvetica", "normal").text(`${d.company.bank_name}, ${d.company.account_number}${d.company.account_name ? `, ${d.company.account_name}` : ""}`, M + 44, y);
+  }
 
   const qr = await QRCode.toDataURL(d.url, { margin: 1, width: 160 });
   const qy = Math.max(y + 10, 640);
