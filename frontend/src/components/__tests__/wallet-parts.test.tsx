@@ -39,6 +39,6 @@ describe("wallet navigation", () => {
     const owner = visibleNav((p) => p === "platform:manage").flatMap((g) => g.items.map((i) => i.href));
     expect(owner).toContain("/platform/money");
     expect(owner).not.toContain("/wallet");
-    expect(visibleNav(() => false)).toEqual([]);
+    expect(visibleNav(() => false).flatMap((g) => g.items.map((i) => i.href))).toEqual(["/settings"]);
   });
 });

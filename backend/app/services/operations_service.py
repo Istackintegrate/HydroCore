@@ -105,7 +105,7 @@ def record_maintenance(ctx: Ctx, equipment_id: int, data: dict[str, Any]) -> Row
             notification_service.notify_permission_holders(
                 ctx, "equipment:write", kind="equipment_breakdown", severity="high",
                 title=f"Breakdown: {equipment['name']}", body=data["description"],
-                link=f"/equipment/{equipment_id}")
+                link="/equipment")
     return get_equipment(ctx, equipment_id)
 
 

@@ -322,7 +322,7 @@ def raise_alert(ctx: Ctx, spec: AlertSpec, *, event_ids: list[int]) -> int:
                 notification_service.notify_permission_holders(
                     ctx, "security:read", kind="security_alert", severity=level,
                     title=f"[{level.upper()}] {spec.title}", body=spec.reason,
-                    link=f"/security/alerts/{alert_id}",
+                    link=f"/security/{alert_id}",
                 )
                 _log_action(ctx, alert_id, "notify_admins", details={"level": level})
         for event_id in event_ids:

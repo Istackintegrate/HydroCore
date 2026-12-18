@@ -27,7 +27,7 @@ def overdue_invoices(ctx: Ctx) -> int:
             ctx, "finance:read", kind="invoice_overdue", severity="medium",
             title=f"Invoice {inv['invoice_number']} is overdue",
             body=f"{inv['customer_name'] or 'Walk-in'} owes ₦{outstanding / 100:,.2f}, due {inv['due_date']}.",
-            link=f"/invoices/{inv['id']}", dedupe_minutes=DAY)
+            link="/invoices", dedupe_minutes=DAY)
     return sent
 
 
@@ -38,7 +38,7 @@ def maintenance_reminders(ctx: Ctx) -> int:
             ctx, "equipment:write", kind="maintenance_due", severity="medium",
             title=f"Service due: {item['name']}",
             body=f"{item['name']} was due for service on {item['due_on'] or 'commissioning (never serviced)'}.",
-            link=f"/equipment/{item['id']}", dedupe_minutes=DAY)
+            link="/equipment", dedupe_minutes=DAY)
     return sent
 
 

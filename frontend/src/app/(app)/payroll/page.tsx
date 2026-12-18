@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { BankField } from "@/components/bank-field";
 import { MoneyField } from "@/components/wallet-parts";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Spinner, Stat, Table } from "@/components/ui";
 import { ApiError, get, patch, post } from "@/lib/api";
@@ -163,7 +164,7 @@ function EmployeeDialog({ employee, onClose, onSaved }: { employee: Employee | n
         <Field label="Full name">{(id) => <Input id={id} maxLength={120} value={f.full_name} onChange={set("full_name")} />}</Field>
         <Field label="Job title (optional)">{(id) => <Input id={id} maxLength={80} value={f.job_title} onChange={set("job_title")} />}</Field>
         <MoneyField label="Monthly pay" value={salary} onChange={setSalary} error={salary && !kobo ? "Enter a valid amount, like 80,000." : undefined} />
-        <Field label="Bank">{(id) => <Input id={id} maxLength={80} value={f.bank_name} onChange={set("bank_name")} />}</Field>
+        <BankField value={f.bank_name} onChange={(bank_name) => setF({ ...f, bank_name })} />
         <Field label="Account number" hint="10 digits" error={f.account_number && !/^\d{10}$/.test(f.account_number) ? "Account numbers have 10 digits." : undefined}>
           {(id, d) => <Input id={id} aria-describedby={d} inputMode="numeric" maxLength={10} value={f.account_number} onChange={(e) => setF({ ...f, account_number: e.target.value.replace(/\D/g, "") })} />}
         </Field>

@@ -196,3 +196,7 @@ Each company keeps its own staff list (`employees`, `payroll_runs`, `payslips`, 
 - `GET /api/v1/payroll/runs` and `/runs/<id>`: past runs and their payslips (bank details), used for the payout list download.
 
 No payment provider is connected yet, so the run records the payment and produces a payout list; the company sends the transfers from its bank. Connecting Paystack or Flutterwave bulk transfers would make the last step automatic.
+
+## Settings
+
+`PATCH /api/v1/auth/profile` (anyone signed in) changes your own name and department. `GET /api/v1/company` returns your company's profile; `PATCH /api/v1/company` (`settings:manage`, admins only) edits its name, phone, address, city, state, website and a short description.

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Pager, Select, Spinner, Stat, Table } from "@/components/ui";
 import { ApiError, post, type Page } from "@/lib/api";
+import { CopyButton } from "@/components/copy-button";
 import { OwnerWalletModal } from "@/components/owner-wallet-modal";
 import { formatDateTime, formatKobo } from "@/lib/format";
 import { useGet } from "@/lib/hooks";
@@ -125,7 +126,7 @@ export default function PlatformPage() {
             This password is shown once. Open the sign-in page in a private window, so you stay signed in here as the owner. Pressing the button again makes a new password.
           </p>
           <div className="mt-5 flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => navigator.clipboard?.writeText(`${demo.email}\n${demo.password}`)}>Copy login</Button>
+            <CopyButton text={`${demo.email}\n${demo.password}`} label="Copy login" />
             <Button onClick={() => setDemo(null)}>Done</Button>
           </div>
         </Modal>

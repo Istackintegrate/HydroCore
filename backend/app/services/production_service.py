@@ -170,7 +170,7 @@ def complete_batch(ctx: Ctx, batch_id: int, *, sachets_produced: int, rejected_s
             ctx, "quality:approve", kind="batch_awaiting_qc", severity="informational",
             title=f"Batch {batch['batch_number']} awaiting quality approval",
             body=f"{bags} bags produced. Record a quality test and approve or reject the batch.",
-            link=f"/production/batches/{batch_id}")
+            link=f"/production/{batch_id}")
     return _batch_or_404(ctx, batch_id)
 
 
@@ -235,5 +235,5 @@ def reject_batch(ctx: Ctx, batch_id: int, reason: str) -> Row:
         audit_service.record(ctx, "batch.rejected", "production_batch", batch_id, after={"reason": reason})
         notification_service.notify_permission_holders(
             ctx, "production:write", kind="batch_rejected", severity="medium",
-            title=f"Batch {batch['batch_number']} rejected", body=reason, link=f"/production/batches/{batch_id}")
+            title=f"Batch {batch['batch_number']} rejected", body=reason, link=f"/production/{batch_id}")
     return _batch_or_404(ctx, batch_id)

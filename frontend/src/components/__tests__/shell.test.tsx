@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const logout = vi.fn().mockResolvedValue(undefined);
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/auth", () => ({
   useAuth: () => ({ user: { full_name: "Isah", role: "admin", mfa_enabled: true }, can: () => true, logout }),
 }));

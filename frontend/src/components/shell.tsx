@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Logo, LogoMark } from "@/components/logo";
 import { NavIcon } from "@/components/nav-icons";
@@ -27,7 +27,19 @@ interface NotificationPage {
   unread: number;
 }
 
+/** Older notifications stored a few links that are not real pages; point them at the page that exists. */
+export function resolveLink(link: string | null): string | null {
+  if (!link || !link.startsWith("/") || link.startsWith("//")) return null;
+  return link
+    .replace(/^\/production\/batches\/(\d+)/, "/production/$1")
+    .replace(/^\/security\/alerts\/(\d+)/, "/security/$1")
+    .replace(/^\/equipment\/\d+.*/, "/equipment")
+    .replace(/^\/invoices\/\d+.*/, "/invoices");
+}
+
 function Bell() {
+  const router = useRouter();
+  const box = useRef<HTMLDivElement>(null);
   const { data, reload } = useGet<NotificationPage>("notifications", { page_size: 15 });
   const [open, setOpen] = useState(false);
   const unread = data?.unread ?? 0;
@@ -38,12 +50,32 @@ function Bell() {
     reload();
   }
   async function readOne(n: Notification) {
-    if (!n.read_at) await post(`notifications/${n.id}/read`);
-    reload();
+    const to = resolveLink(n.link);
+    setOpen(false);
+    if (to) router.push(to);
+    try {
+      if (!n.read_at) await post(`notifications/${n.id}/read`);
+    } finally {
+      reload();
+    }
   }
 
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("touchstart", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("touchstart", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
   return (
-    <div className="relative">
+    <div className="relative" ref={box}>
       <button aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => { setOpen((o) => !o); if (!open) reload(); }} className="relative rounded-md p-2 text-slate-600 hover:bg-slate-100">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0" />
@@ -51,7 +83,7 @@ function Bell() {
         {unread > 0 ? <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-semibold text-white">{unread > 99 ? "99+" : unread}</span> : null}
       </button>
       {open ? (
-        <div className="absolute right-0 z-40 mt-2 w-80 rounded-lg bg-white shadow-lg ring-1 ring-slate-200">
+        <div className="absolute right-0 z-40 mt-2 w-[calc(100vw-2rem)] max-w-80 rounded-lg bg-white shadow-lg ring-1 ring-slate-200">
           <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
             <span className="text-sm font-semibold">Notifications</span>
             {unread > 0 ? <button onClick={readAll} className="text-xs text-brand-600 hover:underline">Mark all read</button> : null}
@@ -60,13 +92,13 @@ function Bell() {
             {data?.items.length ? (
               data.items.map((n) => (
                 <li key={n.id} className={n.read_at ? "opacity-60" : ""}>
-                  <button onClick={() => { void readOne(n); setOpen(false); }} className="block w-full px-3 py-2 text-left hover:bg-slate-50">
+                  <button onClick={() => void readOne(n)} className="block w-full px-3 py-2 text-left hover:bg-slate-50">
                     <div className="flex items-center gap-2">
                       <Badge tone={tone(n.severity)}>{titleCase(n.severity)}</Badge>
                       <span className="truncate text-sm font-medium text-slate-800">{n.title}</span>
                     </div>
                     <p className="mt-1 line-clamp-2 text-xs text-slate-600">{n.body}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{formatDateTime(n.created_at)}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">{formatDateTime(n.created_at)}{resolveLink(n.link) ? " · Tap to open" : ""}</p>
                   </button>
                 </li>
               ))
@@ -164,20 +196,20 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`min-h-screen transition-[grid-template-columns] duration-200 lg:grid ${collapsed ? "lg:grid-cols-[4.5rem_1fr]" : "lg:grid-cols-[16rem_1fr]"}`}>
-      <aside className="hidden bg-brand-950 lg:sticky lg:top-0 lg:block lg:h-screen lg:overflow-y-auto">
-        <div className={`flex h-14 items-center border-b border-white/10 ${collapsed ? "justify-center" : "px-5"}`}>
+      <aside className="hidden bg-brand-950 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
+        <div className={`flex h-14 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center" : "px-5"}`}>
           {collapsed ? <LogoMark light /> : <Logo light />}
         </div>
-        {renderNav(collapsed)}
+        <div className="side-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{renderNav(collapsed)}</div>
       </aside>
       {menu ? (
         <div className="fixed inset-0 z-40 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/40" />
-          <aside className="relative h-full w-64 overflow-y-auto bg-brand-950 shadow-xl">
-            <div className="flex h-14 items-center border-b border-white/10 px-5">
+          <aside className="relative flex h-full w-64 flex-col overflow-hidden bg-brand-950 shadow-xl">
+            <div className="flex h-14 shrink-0 items-center border-b border-white/10 px-5">
               <Logo light />
             </div>
-            {renderNav(false)}
+            <div className="side-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{renderNav(false)}</div>
           </aside>
         </div>
       ) : null}

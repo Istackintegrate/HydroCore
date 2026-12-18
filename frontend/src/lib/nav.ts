@@ -1,7 +1,7 @@
 export interface NavItem {
   href: string;
   label: string;
-  /** The user needs at least one of these permissions to see the item. */
+  /** The user needs at least one of these permissions to see the item. An empty list means everyone sees it. */
   any: string[];
 }
 
@@ -33,6 +33,7 @@ export const NAV: NavGroup[] = [
   {
     title: "Sales",
     items: [
+      { href: "/sell", label: "Sell now", any: ["sales:write"] },
       { href: "/customers", label: "Customers", any: ["customers:read"] },
       { href: "/sales-orders", label: "Sales orders", any: ["sales:read"] },
       { href: "/invoices", label: "Invoices", any: ["sales:read"] },
@@ -56,8 +57,9 @@ export const NAV: NavGroup[] = [
       { href: "/audit", label: "Audit log", any: ["audit:read"] },
     ],
   },
+  { title: "Account", items: [{ href: "/settings", label: "Settings", any: [] }] },
 ];
 
 export function visibleNav(can: (p: string) => boolean): NavGroup[] {
-  return NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.any.some(can)) })).filter((g) => g.items.length > 0);
+  return NAV.map((g) => ({ ...g, items: g.items.filter((i) => i.any.length === 0 || i.any.some(can)) })).filter((g) => g.items.length > 0);
 }
