@@ -255,11 +255,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="hidden bg-gradient-to-b from-brand-900 to-brand-800 print:!hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
         <div className={`flex h-14 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center" : "justify-between pl-5 pr-2"}`}>
           {collapsed ? (
-            <button type="button" onClick={toggleCollapsed} aria-label="Expand sidebar" aria-expanded={false} title="Expand sidebar" className="group relative rounded-md p-1.5 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+            <button type="button" onClick={toggleCollapsed} aria-label="Expand sidebar" aria-expanded={false} title="Expand sidebar" className="rounded-md p-1.5 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
               <LogoMark light />
-              <span className="pointer-events-none absolute -right-1 top-1/2 hidden h-5 w-5 -translate-y-1/2 translate-x-full place-items-center rounded-full bg-brand-800 text-white ring-1 ring-white/30 group-hover:grid" aria-hidden="true">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
-              </span>
             </button>
           ) : (
             <>
