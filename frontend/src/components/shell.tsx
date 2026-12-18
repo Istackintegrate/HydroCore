@@ -222,7 +222,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {compact ? (
             gi > 0 ? <div className="mx-2 mb-3 border-t border-white/10" /> : null
           ) : (
-            <p className="px-2.5 text-[11px] font-medium tracking-wide text-slate-500">{g.title}</p>
+            <p className="px-2.5 text-[11px] font-medium tracking-wide text-brand-300">{g.title}</p>
           )}
           <ul className="mt-1 space-y-0.5">
             {g.items.map((i) => {
@@ -236,7 +236,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     onClick={() => setMenu(false)}
                     aria-current={active ? "page" : undefined}
                     title={compact ? i.label : undefined}
-                    className={`flex items-center rounded-lg py-2 text-sm transition ${compact ? "justify-center px-0" : "gap-3 px-2.5"} ${active ? "bg-white/[0.09] font-medium text-white shadow-[inset_2px_0_0_0_var(--color-brand-300)]" : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100"}`}
+                    className={`flex items-center rounded-lg py-2 text-sm transition ${compact ? "justify-center px-0" : "gap-3 px-2.5"} ${active ? "bg-white/[0.14] font-medium text-white shadow-[inset_2px_0_0_0_var(--color-signal-400)]" : "text-brand-200 hover:bg-white/[0.08] hover:text-white"}`}
                   >
                     <NavIcon href={i.href} />
                     <span className={compact ? "sr-only" : ""}>{i.label}</span>
@@ -252,19 +252,19 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`min-h-screen transition-[grid-template-columns] duration-200 lg:grid ${collapsed ? "lg:grid-cols-[4.5rem_1fr]" : "lg:grid-cols-[16rem_1fr]"}`}>
-      <aside className="hidden bg-brand-950 print:!hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
+      <aside className="hidden bg-gradient-to-b from-brand-900 to-brand-800 print:!hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
         <div className={`flex h-14 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center" : "justify-between pl-5 pr-2"}`}>
           {collapsed ? (
             <button type="button" onClick={toggleCollapsed} aria-label="Expand sidebar" aria-expanded={false} title="Expand sidebar" className="group relative rounded-md p-1.5 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
               <LogoMark light />
-              <span className="pointer-events-none absolute -right-1 top-1/2 hidden h-5 w-5 -translate-y-1/2 translate-x-full place-items-center rounded-full bg-brand-950 text-white ring-1 ring-white/20 group-hover:grid" aria-hidden="true">
+              <span className="pointer-events-none absolute -right-1 top-1/2 hidden h-5 w-5 -translate-y-1/2 translate-x-full place-items-center rounded-full bg-brand-800 text-white ring-1 ring-white/30 group-hover:grid" aria-hidden="true">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
               </span>
             </button>
           ) : (
             <>
               <Logo light />
-              <button type="button" onClick={toggleCollapsed} aria-label="Collapse sidebar" aria-expanded title="Collapse sidebar" className="rounded-md p-2 text-slate-400 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+              <button type="button" onClick={toggleCollapsed} aria-label="Collapse sidebar" aria-expanded title="Collapse sidebar" className="rounded-md p-2 text-brand-200 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <rect x="3" y="4" width="18" height="16" rx="2" />
                   <path d="M9 4v16" />
@@ -279,7 +279,7 @@ export function Shell({ children }: { children: ReactNode }) {
       {menu ? (
         <div className="fixed inset-0 z-40 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
           <div className="absolute inset-0 bg-slate-900/40" />
-          <aside className="relative flex h-full w-64 flex-col overflow-hidden bg-brand-950 shadow-xl">
+          <aside className="relative flex h-full w-64 flex-col overflow-hidden bg-gradient-to-b from-brand-900 to-brand-800 shadow-xl">
             <div className="flex h-14 shrink-0 items-center border-b border-white/10 px-5">
               <Logo light />
             </div>
