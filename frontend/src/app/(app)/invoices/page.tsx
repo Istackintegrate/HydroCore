@@ -49,7 +49,9 @@ export default function InvoicesPage() {
                   <Link href={`/invoices/${i.id}`} aria-label={`View invoice ${i.invoice_number}`} title="View invoice" className="grid h-9 w-9 place-items-center rounded-lg bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 hover:text-brand-700">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
                   </Link>
-                  {can("payments:write") && i.status !== "paid" ? <Button variant="secondary" onClick={() => { setKey(newIdempotencyKey()); setPaying(i); }}>Record payment</Button> : null}
+                  {can("payments:write") && i.status !== "paid" ? <button type="button" aria-label={`Record a payment for ${i.invoice_number}`} title="Record payment" onClick={() => { setKey(newIdempotencyKey()); setPaying(i); }} className="grid h-9 w-9 place-items-center rounded-lg bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 hover:text-brand-700">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></svg>
+                    </button> : null}
                 </div>
               ) },
             ]} />
