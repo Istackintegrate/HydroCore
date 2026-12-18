@@ -9,6 +9,7 @@ import { NavIcon } from "@/components/nav-icons";
 import { Badge, Button, Modal } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
+import { COMPANY_EVENT } from "@/lib/company";
 import { useGet } from "@/lib/hooks";
 import { post } from "@/lib/api";
 import { visibleNav } from "@/lib/nav";
@@ -131,6 +132,17 @@ function readCollapsed() {
   }
 }
 
+function CompanyBadge() {
+  const { data, reload } = useGet<{ name: string; logo: string | null }>("company");
+  useEffect(() => {
+    window.addEventListener(COMPANY_EVENT, reload);
+    return () => window.removeEventListener(COMPANY_EVENT, reload);
+  }, [reload]);
+  if (!data?.logo) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={data.logo} alt={`${data.name} logo`} title={data.name} className="h-8 w-8 rounded-md object-contain ring-1 ring-slate-200" />;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const { user, can, logout } = useAuth();
   const pathname = usePathname();
@@ -196,9 +208,27 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`min-h-screen transition-[grid-template-columns] duration-200 lg:grid ${collapsed ? "lg:grid-cols-[4.5rem_1fr]" : "lg:grid-cols-[16rem_1fr]"}`}>
-      <aside className="hidden bg-brand-950 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
-        <div className={`flex h-14 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center" : "px-5"}`}>
-          {collapsed ? <LogoMark light /> : <Logo light />}
+      <aside className="hidden bg-brand-950 print:!hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden">
+        <div className={`flex h-14 shrink-0 items-center border-b border-white/10 ${collapsed ? "justify-center" : "justify-between pl-5 pr-2"}`}>
+          {collapsed ? (
+            <button type="button" onClick={toggleCollapsed} aria-label="Expand sidebar" aria-expanded={false} title="Expand sidebar" className="group relative rounded-md p-1.5 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+              <LogoMark light />
+              <span className="pointer-events-none absolute -right-1 top-1/2 hidden h-5 w-5 -translate-y-1/2 translate-x-full place-items-center rounded-full bg-brand-950 text-white ring-1 ring-white/20 group-hover:grid" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
+              </span>
+            </button>
+          ) : (
+            <>
+              <Logo light />
+              <button type="button" onClick={toggleCollapsed} aria-label="Collapse sidebar" aria-expanded title="Collapse sidebar" className="rounded-md p-2 text-slate-400 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="2" />
+                  <path d="M9 4v16" />
+                  <path d="m16 10-2 2 2 2" />
+                </svg>
+              </button>
+            </>
+          )}
         </div>
         <div className="side-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{renderNav(collapsed)}</div>
       </aside>
@@ -214,27 +244,14 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       <div className="flex min-w-0 max-w-full flex-col overflow-x-clip">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur">
+        <header className="sticky top-0 z-30 flex print:hidden h-14 items-center justify-between border-b border-slate-200/70 bg-white/85 px-4 backdrop-blur">
           <div className="flex items-center gap-1">
             <button className="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Open menu" onClick={() => setMenu(true)}>
               ☰
             </button>
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={!collapsed}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:block"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <path d="M9 4v16" />
-                <path d={collapsed ? "m14 10 2 2-2 2" : "m16 10-2 2 2 2"} />
-              </svg>
-            </button>
           </div>
           <div className="flex items-center gap-3">
+            <CompanyBadge />
             <Bell />
             <div className="text-right leading-tight">
               <Link href="/account" className="text-sm font-medium text-slate-800 hover:underline">{user.full_name}</Link>

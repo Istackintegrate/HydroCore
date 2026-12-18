@@ -39,3 +39,9 @@ class CompanyProfileOut(OutModel):
     state: str | None
     website: str | None
     about: str | None
+    logo: str | None = None
+
+
+class LogoIn(StrictModel):
+    # A small picture sent as a data URL; the service checks the type and size.
+    logo: Annotated[str, Field(min_length=30, max_length=300_000)]

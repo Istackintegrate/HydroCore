@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { FormModal } from "@/components/form";
@@ -36,14 +37,19 @@ export default function InvoicesPage() {
         {error ? <ErrorNote error={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.items.length ? <Empty>No invoices found.</Empty> : (
           <>
             <Table rows={data.items} rowKey={(i) => i.id} columns={[
-              { header: "Invoice", cell: (i) => <span className="font-medium">{i.invoice_number}</span> },
+              { header: "Invoice", cell: (i) => <Link href={`/invoices/${i.id}`} className="font-medium text-brand-700 hover:underline">{i.invoice_number}</Link> },
               { header: "Customer", cell: (i) => i.customer_name ?? "Walk-in" },
               { header: "Due", cell: (i) => <span className={i.status !== "paid" && i.due_date < today ? "font-medium text-red-600" : ""}>{formatDate(i.due_date)}</span> },
               { header: "Total", align: "right", cell: (i) => formatKobo(i.total_kobo) },
               { header: "Paid", align: "right", cell: (i) => formatKobo(i.amount_paid_kobo) },
               { header: "Balance", align: "right", cell: (i) => formatKobo(i.total_kobo - i.amount_paid_kobo) },
               { header: "Status", cell: (i) => <StatusBadge status={i.status} /> },
-              { header: "", cell: (i) => (can("payments:write") && i.status !== "paid" ? <Button variant="secondary" onClick={() => { setKey(newIdempotencyKey()); setPaying(i); }}>Record payment</Button> : null) },
+              { header: "Actions", cell: (i) => (
+                <div className="flex gap-2">
+                  <Link href={`/invoices/${i.id}`} className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">View</Link>
+                  {can("payments:write") && i.status !== "paid" ? <Button variant="secondary" onClick={() => { setKey(newIdempotencyKey()); setPaying(i); }}>Record payment</Button> : null}
+                </div>
+              ) },
             ]} />
             <Pager page={data.page} pageSize={data.page_size} total={data.total} onPage={setPage} />
           </>

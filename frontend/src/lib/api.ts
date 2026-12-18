@@ -94,3 +94,4 @@ export function fieldErrors(err: unknown): Record<string, string> {
   }
   return out;
 }
+export const del = <T,>(path: string) => api<T>("DELETE", path);

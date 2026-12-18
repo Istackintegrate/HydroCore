@@ -57,3 +57,33 @@ def test_each_company_edits_only_its_own_profile(client: FlaskClient, register: 
     client.patch("/api/v1/company", headers=a, json={"city": "Katsina"})
     assert client.get("/api/v1/company", headers=b).get_json()["city"] is None
     assert client.get("/api/v1/company", headers=b).get_json()["name"] == "Bravo Water"
+
+
+_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+
+
+def test_admin_sets_and_removes_the_company_logo(client: FlaskClient, register: Callable[..., Any],  # noqa: F811
+                                                 as_role: Callable[[str], dict[str, str]]) -> None:
+    register("Logo Foods", "boss@logo.test")
+    h = sign_in(client, "boss@logo.test")
+    assert client.get("/api/v1/company", headers=h).get_json()["logo"] is None
+    r = client.put("/api/v1/company/logo", headers=h, json={"logo": _PNG})
+    assert r.status_code == 200 and r.get_json()["logo"] == _PNG
+    # Every signed-in person of the company can see it (it shows in the top bar).
+    assert client.get("/api/v1/company", headers=h).get_json()["logo"] == _PNG
+    assert client.delete("/api/v1/company/logo", headers=h).get_json()["logo"] is None
+
+
+def test_logo_rules_type_content_size_and_who(client: FlaskClient, register: Callable[..., Any],  # noqa: F811
+                                              as_role: Callable[[str], dict[str, str]]) -> None:
+    import base64
+    register("Rules Foods", "boss@rules.test")
+    h = sign_in(client, "boss@rules.test")
+    big = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 160_000).decode()
+    fake = "data:image/png;base64," + base64.b64encode(b"<script>alert(1)</script>" + b"0" * 10).decode()
+    svg = "data:image/svg+xml;base64," + base64.b64encode(b"<svg onload='x'/>" + b"0" * 20).decode()
+    for bad in (big, fake, svg, "not a data url but long enough to pass the length check", "data:image/png;base64,@@@@" + "A" * 40):
+        assert client.put("/api/v1/company/logo", headers=h, json={"logo": bad}).status_code in (422, 400), bad[:30]
+    assert client.put("/api/v1/company/logo", headers=as_role("manager"), json={"logo": _PNG}).status_code == 403
+    assert client.delete("/api/v1/company/logo", headers=as_role("viewer")).status_code == 403
+    assert client.put("/api/v1/company/logo", json={"logo": _PNG}).status_code == 401

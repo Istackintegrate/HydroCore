@@ -82,7 +82,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         <Card title="Invoice" className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <div><p className="font-medium">{o.invoice.invoice_number}</p><p className="text-slate-500">Due {formatDate(o.invoice.due_date)}</p></div>
-            <div className="text-right"><p>Paid {formatKobo(o.invoice.amount_paid_kobo)} of {formatKobo(o.invoice.total_kobo)}</p><StatusBadge status={o.invoice.status} /></div>
+            <div className="flex flex-wrap items-center gap-3 text-right"><div><p>Paid {formatKobo(o.invoice.amount_paid_kobo)} of {formatKobo(o.invoice.total_kobo)}</p><StatusBadge status={o.invoice.status} /></div><Link href={`/invoices/${o.invoice.id}`} className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">View invoice</Link></div>
           </div>
         </Card>
       ) : null}

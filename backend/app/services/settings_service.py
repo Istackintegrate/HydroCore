@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 from typing import Any
 
 from app.core import tenancy
@@ -35,7 +37,7 @@ def update_profile(ctx: Ctx, data: dict[str, Any]) -> dict[str, Any]:
 def get_company(ctx: Ctx) -> dict[str, Any]:
     p = tenancy.platform(ctx.settings)
     row = ctx.conn.execute(
-        f"SELECT id, name, status, {', '.join(COMPANY_FIELDS)} FROM {p}.companies WHERE id = ?",
+        f"SELECT id, name, status, logo, {', '.join(COMPANY_FIELDS)} FROM {p}.companies WHERE id = ?",
         (ctx.company_id,)).fetchone()
     if not row:
         raise NotFound("Company not found")
@@ -57,4 +59,34 @@ def update_company(ctx: Ctx, data: dict[str, Any]) -> dict[str, Any]:
         ctx.conn.execute(f"UPDATE {p}.companies SET {', '.join(c + ' = ?' for c in cols)} WHERE id = ?",
                          [*clean.values(), ctx.company_id])
         audit_service.record(ctx, "company.profile_updated", "company", ctx.company_id, after=clean)
+    return get_company(ctx)
+
+
+MAX_LOGO_BYTES = 150_000
+_MAGIC = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff", "image/webp": b"RIFF"}
+
+
+def _check_logo(data_url: str) -> str:
+    """Only a real small PNG, JPEG or WebP picture is accepted: SVG is refused because it can carry scripts."""
+    head, sep, body = data_url.partition(";base64,")
+    mime = head.removeprefix("data:")
+    if not sep or not head.startswith("data:") or mime not in _MAGIC:
+        raise BusinessRuleError("Use a PNG, JPEG or WebP picture", code="INVALID_LOGO")
+    try:
+        raw = base64.b64decode(body, validate=True)
+    except (binascii.Error, ValueError):
+        raise BusinessRuleError("That picture could not be read", code="INVALID_LOGO") from None
+    if not raw.startswith(_MAGIC[mime]) or (mime == "image/webp" and raw[8:12] != b"WEBP"):
+        raise BusinessRuleError("That file is not a real picture of the type it claims", code="INVALID_LOGO")
+    if len(raw) > MAX_LOGO_BYTES:
+        raise BusinessRuleError("The picture is too large. Use one under 150 KB", code="LOGO_TOO_LARGE")
+    return data_url
+
+
+def set_logo(ctx: Ctx, data_url: str | None) -> dict[str, Any]:
+    value = _check_logo(data_url) if data_url else None
+    p = tenancy.platform(ctx.settings)
+    with transaction(ctx.conn):
+        ctx.conn.execute(f"UPDATE {p}.companies SET logo = ? WHERE id = ?", (value, ctx.company_id))
+        audit_service.record(ctx, "company.logo_changed" if value else "company.logo_removed", "company", ctx.company_id)
     return get_company(ctx)

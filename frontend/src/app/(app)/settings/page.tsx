@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Spinner } from "@/components/ui";
-import { ApiError, patch } from "@/lib/api";
+import { ApiError, del, patch, put } from "@/lib/api";
+import { notifyCompanyChanged } from "@/lib/company";
 import { useAuth } from "@/lib/auth";
 import { titleCase } from "@/lib/format";
 import { useGet } from "@/lib/hooks";
 
-interface Company { id: number; name: string; status: string; phone: string | null; address: string | null; city: string | null; state: string | null; website: string | null; about: string | null }
+interface Company { logo: string | null; id: number; name: string; status: string; phone: string | null; address: string | null; city: string | null; state: string | null; website: string | null; about: string | null }
 
 export default function SettingsPage() {
   const { user, can, refresh } = useAuth();
@@ -20,7 +21,10 @@ export default function SettingsPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <ProfileCard onSaved={refresh} />
         {company.error ? <ErrorNote error={company.error} onRetry={company.reload} /> : !company.data ? <Spinner /> : (
-          <CompanyCard company={company.data} canEdit={can("settings:manage")} onSaved={company.reload} />
+          <div className="space-y-5">
+            <LogoCard logo={company.data.logo} name={company.data.name} canEdit={can("settings:manage")} onSaved={() => { company.reload(); notifyCompanyChanged(); }} />
+            <CompanyCard company={company.data} canEdit={can("settings:manage")} onSaved={company.reload} />
+          </div>
         )}
       </div>
       <Card title="Sign-in and security" className="mt-5">
@@ -112,6 +116,77 @@ function CompanyCard({ company, canEdit, onSaved }: { company: Company; canEdit:
         <Feedback error={s.error} saved={s.saved} />
         {canEdit ? <Button type="submit" disabled={s.busy || !changed || !f.name.trim()}>{s.busy ? "Saving…" : "Save company"}</Button> : <p className="text-xs text-slate-500">Only an admin can change company details.</p>}
       </form>
+    </Card>
+  );
+}
+
+/** Shrinks a chosen picture to at most 256 px so it stays small, and returns it as a PNG data URL. */
+async function shrink(file: File): Promise<string> {
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPEG or WebP picture.");
+  if (file.size > 8_000_000) throw new Error("That picture is too large. Choose one under 8 MB.");
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 256 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(bmp.width * scale));
+  c.height = Math.max(1, Math.round(bmp.height * scale));
+  c.getContext("2d")?.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  return c.toDataURL("image/png");
+}
+
+function LogoCard({ logo, name, canEdit, onSaved }: { logo: string | null; name: string; canEdit: boolean; onSaved: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  async function run(job: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      await job();
+      onSaved();
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof ApiError || e instanceof Error ? e.message : "Could not save the logo. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card title="Company logo">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-50 ring-1 ring-slate-200">
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo} alt={`${name} logo`} className="h-full w-full object-contain" />
+          ) : (
+            <span className="px-2 text-center text-xs text-slate-500">No logo yet</span>
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="text-sm text-slate-600">Shows at the top of every page, next to notifications, and on your invoices.</p>
+          {canEdit ? (
+            <div className="flex flex-wrap gap-2">
+              <input
+                ref={input}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                aria-label="Choose a logo picture"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void run(async () => put("company/logo", { logo: await shrink(f) }));
+                }}
+              />
+              <Button type="button" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Saving…" : logo ? "Change logo" : "Upload logo"}</Button>
+              {logo ? <Button type="button" variant="secondary" disabled={busy} onClick={() => void run(() => del("company/logo"))}>Remove</Button> : null}
+            </div>
+          ) : <p className="text-xs text-slate-500">Only an admin can change the logo.</p>}
+        </div>
+      </div>
+      <div className="mt-3"><Feedback error={error} saved={saved} /></div>
     </Card>
   );
 }

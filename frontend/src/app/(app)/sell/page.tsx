@@ -11,10 +11,38 @@ import { useGet } from "@/lib/hooks";
 interface Product { id: number; name: string; price_per_bag_kobo: number; is_active: boolean }
 interface Stock { product_id: number; bags: number }
 interface Customer { id: number; name: string; business_name?: string | null }
-interface Order { id: number; order_number: string; total_kobo: number }
+interface Order { id: number; order_number: string; total_kobo: number; invoice?: { id: number } | null }
 
 const WAYS = [{ id: "cash", label: "Cash" }, { id: "transfer", label: "Transfer" }, { id: "pos", label: "POS" }, { id: "later", label: "Pay later" }] as const;
 type Way = (typeof WAYS)[number]["id"];
+
+/**
+ * A box to type how many bags. While typing it keeps what was typed (even an empty box), and only
+ * applies the number when the person leaves the box or presses Enter, so clearing it never removes the item.
+ */
+function QtyInput({ label, value, max, onCommit }: { label: string; value: number; max?: number; onCommit: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  function commit() {
+    if (draft === null) return;
+    const n = Number.parseInt(draft, 10);
+    onCommit(Number.isNaN(n) ? value : n);
+    setDraft(null);
+  }
+  return (
+    <input
+      aria-label={label}
+      inputMode="numeric"
+      autoComplete="off"
+      value={draft ?? String(value)}
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 6))}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      title={max === undefined ? undefined : `${max} in stock`}
+      className="w-14 rounded-md border-0 bg-transparent py-1 text-center text-base font-semibold text-slate-900 outline-none ring-0 focus:bg-white focus:shadow-sm focus:ring-0"
+    />
+  );
+}
 
 export default function SellPage() {
   const products = useGet<{ items: Product[] }>("products");
@@ -61,8 +89,8 @@ export default function SellPage() {
         lines: lines.map((p) => ({ product_id: p.id, quantity_bags: qtyOf(p.id) })), discount_kobo: off ?? 0,
       });
       const pay = way === "later" ? null : { amount_kobo: order.total_kobo, method: way, idempotency_key: newIdempotencyKey() };
-      await post(`sales-orders/${order.id}/confirm`, pay ? { payment: pay } : {});
-      setDone({ ...order, paid: way !== "later" });
+      const confirmed = await post<Order>(`sales-orders/${order.id}/confirm`, pay ? { payment: pay } : {});
+      setDone({ ...order, invoice: confirmed.invoice ?? null, paid: way !== "later" });
       setCart({});
       setDiscount("");
       setShowDiscount(false);
@@ -87,7 +115,8 @@ export default function SellPage() {
             <p className="mt-1 text-sm text-slate-600">{done.order_number}{done.paid ? " · paid" : " · to be paid later, added to the customer's debt"}</p>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Button onClick={() => setDone(null)} autoFocus>Sell again</Button>
-              <Link href={`/sales-orders/${done.id}`} className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">See the order and receipt</Link>
+              {done.invoice ? <Link href={`/invoices/${done.invoice.id}`} className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">View invoice</Link> : null}
+              <Link href={`/sales-orders/${done.id}`} className="rounded-lg bg-white px-3 py-2 text-sm font-medium text-slate-800 shadow-sm ring-1 ring-slate-300 hover:bg-slate-50">See the order</Link>
             </div>
           </div>
         </Card>
@@ -106,20 +135,20 @@ export default function SellPage() {
               const left = bags?.get(p.id);
               const out = left !== undefined && left <= 0;
               return (
-                <div key={p.id} className={`rounded-xl bg-white p-3 shadow-sm ring-1 ${qty ? "ring-2 ring-brand-500" : "ring-slate-200"} ${out ? "opacity-60" : ""}`}>
-                  <button type="button" disabled={out} onClick={() => setQty(p.id, qty + 1)} className="block w-full text-left disabled:cursor-not-allowed" aria-label={`Add ${p.name}`}>
+                <div key={p.id} className={`rounded-xl p-3 shadow-sm ring-1 ring-slate-200 ${qty ? "bg-brand-50/60" : "bg-white"} ${out ? "opacity-60" : ""}`}>
+                  <button type="button" disabled={out} onClick={() => setQty(p.id, qty + 1)} className="block w-full rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed" aria-label={`Add ${p.name}`}>
                     <p className="break-words text-sm font-semibold text-slate-900">{p.name}</p>
                     <p className="mt-0.5 text-sm text-slate-700">{formatKobo(p.price_per_bag_kobo)} <span className="text-xs text-slate-500">a bag</span></p>
                     <p className={`mt-0.5 text-xs ${out ? "text-red-600" : "text-slate-500"}`}>{left === undefined ? "\u00a0" : out ? "Out of stock" : `${left} in stock`}</p>
                   </button>
                   {qty ? (
                     <div className="mt-2 flex items-center justify-between rounded-lg bg-brand-50 p-1">
-                      <button type="button" aria-label={`One less ${p.name}`} onClick={() => setQty(p.id, qty - 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm">−</button>
-                      <input aria-label={`Bags of ${p.name}`} inputMode="numeric" value={qty} onChange={(e) => setQty(p.id, Number.parseInt(e.target.value.replace(/\D/g, ""), 10) || 0)} className="w-12 border-0 bg-transparent text-center text-base font-semibold text-slate-900 focus:ring-0" />
-                      <button type="button" aria-label={`One more ${p.name}`} onClick={() => setQty(p.id, qty + 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm">+</button>
+                      <button type="button" aria-label={`One less ${p.name}`} onClick={() => setQty(p.id, qty - 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500">−</button>
+                      <QtyInput label={`Bags of ${p.name}`} value={qty} max={bags?.get(p.id)} onCommit={(n) => setQty(p.id, n)} />
+                      <button type="button" aria-label={`One more ${p.name}`} onClick={() => setQty(p.id, qty + 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500">+</button>
                     </div>
                   ) : (
-                    <button type="button" disabled={out} onClick={() => setQty(p.id, 1)} className="mt-2 w-full rounded-lg bg-brand-600 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:bg-slate-300">Add</button>
+                    <button type="button" disabled={out} onClick={() => setQty(p.id, 1)} className="mt-2 w-full rounded-lg bg-brand-600 py-2 text-sm font-medium text-white outline-none hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:bg-slate-300">Add</button>
                   )}
                 </div>
               );
