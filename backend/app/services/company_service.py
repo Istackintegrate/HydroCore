@@ -13,10 +13,10 @@ from app.core.db import transaction
 from app.core.errors import BusinessRuleError, Conflict, NotFound
 from app.core.migrate import latest_version, migrate
 from app.repositories import users as users_repo
-from app.services import audit_service, security_service
+from app.services import audit_service, security_service, settings_service
 
 APPLICATION_COLUMNS = ("id, company_name, rc_number, business_type, industry, address, city, state, phone, website, "
-                       "tin, description, contact_name, contact_role, email, referral, status, review_note, "
+                       "tin, description, contact_name, contact_role, email, referral, logo, status, review_note, "
                        "reviewed_at, company_id, created_at")
 
 
@@ -71,10 +71,11 @@ def apply(ctx: Ctx, data: dict[str, Any], *, password: str) -> int:
     email = data["email"].strip().lower()
     if tenancy.email_in_use(ctx, email):
         raise Conflict("An account with this email already exists. Sign in instead.", code="EMAIL_TAKEN")
+    logo = settings_service.check_logo(data["logo"], max_bytes=100_000) if data.get("logo") else None
     password_hash = security.hash_password(password, ctx.settings.password_scrypt_n)
     cols = ["company_name", "rc_number", "business_type", "industry", "address", "city", "state", "phone",
-            "website", "tin", "description", "contact_name", "contact_role", "referral"]
-    values = [data.get(c) or None for c in cols]
+            "website", "tin", "description", "contact_name", "contact_role", "referral", "logo"]
+    values = [(logo if c == "logo" else data.get(c)) or None for c in cols]
     try:
         row = ctx.conn.execute(
             f"INSERT INTO {p}.applications ({', '.join(cols)}, email, password_hash, ip, created_at) "
@@ -115,6 +116,9 @@ def approve(ctx: Ctx, application_id: int) -> tenancy.Company:
         ctx.conn.execute(
             f"UPDATE {p}.applications SET status = 'approved', reviewed_at = ?, company_id = ?, "
             "review_note = NULL WHERE id = ?", (now_iso(), company.id, application_id))
+        if app["logo"]:
+            # The logo they sent with the application becomes the company's logo from their first sign-in.
+            ctx.conn.execute(f"UPDATE {p}.companies SET logo = ? WHERE id = ?", (app["logo"], company.id))
         audit_service.record(ctx, "application.approved", "application", application_id,
                              after={"company": app["company_name"], "company_id": company.id})
         security_service.record_event(ctx, "application.approved", user_id=ctx.actor_id, resource="platform",

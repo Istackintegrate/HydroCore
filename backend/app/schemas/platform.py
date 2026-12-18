@@ -31,6 +31,8 @@ class ApplyIn(StrictModel):
     email: Email
     password: Password
     referral: Annotated[str | None, Field(max_length=200)] = None
+    # A small picture sent as a data URL; the service checks that it is a real PNG, JPEG or WebP.
+    logo: Annotated[str | None, Field(min_length=30, max_length=200_000)] = None
     confirm_accurate: Literal[True]
 
 
@@ -56,6 +58,7 @@ class ApplicationOut(OutModel):
     contact_role: str
     email: str
     referral: str | None
+    logo: str | None = None
     status: str
     review_note: str | None
     reviewed_at: str | None

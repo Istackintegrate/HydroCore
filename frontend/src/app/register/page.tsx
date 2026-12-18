@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 import { Aurora } from "@/components/aurora";
 import { Logo } from "@/components/logo";
+import { LogoPicker } from "@/components/logo-picker";
 import { PasswordInput } from "@/components/password-input";
 import { Button, Field, Input, Select } from "@/components/ui";
 
@@ -31,6 +32,7 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
   const set = <K extends keyof Form>(k: K) => (e: { target: { value: string } }) => setF((p) => ({ ...p, [k]: e.target.value }));
 
   const passwordOk = f.password.length >= 12 && /[A-Za-z]/.test(f.password) && /\d/.test(f.password);
@@ -50,6 +52,7 @@ export default function RegisterPage() {
         address: f.address, city: f.city, state: f.state, phone: f.phone, description: f.description,
         contact_name: f.contact_name, contact_role: f.contact_role, email: f.email, password: f.password,
         confirm_accurate: f.confirm,
+        ...(logo ? { logo } : {}),
         ...(f.website.trim() ? { website: f.website.trim() } : {}),
         ...(f.tin.trim() ? { tin: f.tin.trim() } : {}),
         ...(f.referral.trim() ? { referral: f.referral.trim() } : {}),
@@ -131,6 +134,7 @@ export default function RegisterPage() {
             <Field label="What does your company do, and what will you use Stokvia for?" hint="At least 20 characters.">
               {(id, d) => <textarea id={id} aria-describedby={d} required maxLength={1000} rows={4} value={f.description} onChange={set("description")} className="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-500" />}
             </Field>
+            <LogoPicker value={logo} onChange={setLogo} />
           </fieldset>
 
           <fieldset className="space-y-4 rounded-2xl p-6 ring-1 ring-slate-200">

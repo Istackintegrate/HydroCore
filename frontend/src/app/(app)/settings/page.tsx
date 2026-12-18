@@ -7,6 +7,7 @@ import { BankField } from "@/components/bank-field";
 import { Badge, Button, Card, ErrorNote, Field, Input, PageHeader, Spinner } from "@/components/ui";
 import { ApiError, del, patch, put } from "@/lib/api";
 import { notifyCompanyChanged } from "@/lib/company";
+import { shrinkImage } from "@/lib/image";
 import { useAuth } from "@/lib/auth";
 import { titleCase } from "@/lib/format";
 import { useGet } from "@/lib/hooks";
@@ -136,20 +137,6 @@ function CompanyCard({ company, canEdit, onSaved }: { company: Company; canEdit:
   );
 }
 
-/** Shrinks a chosen picture to at most 256 px so it stays small, and returns it as a PNG data URL. */
-async function shrink(file: File): Promise<string> {
-  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("Choose a PNG, JPEG or WebP picture.");
-  if (file.size > 8_000_000) throw new Error("That picture is too large. Choose one under 8 MB.");
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 256 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.round(bmp.width * scale));
-  c.height = Math.max(1, Math.round(bmp.height * scale));
-  c.getContext("2d")?.drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close();
-  return c.toDataURL("image/png");
-}
-
 function LogoCard({ logo, name, canEdit, onSaved }: { logo: string | null; name: string; canEdit: boolean; onSaved: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -193,7 +180,7 @@ function LogoCard({ logo, name, canEdit, onSaved }: { logo: string | null; name:
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
-                  if (f) void run(async () => put("company/logo", { logo: await shrink(f) }));
+                  if (f) void run(async () => put("company/logo", { logo: await shrinkImage(f) }));
                 }}
               />
               <Button type="button" disabled={busy} onClick={() => input.current?.click()}>{busy ? "Saving…" : logo ? "Change logo" : "Upload logo"}</Button>

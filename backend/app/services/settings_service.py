@@ -74,7 +74,7 @@ MAX_LOGO_BYTES = 150_000
 _MAGIC = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff", "image/webp": b"RIFF"}
 
 
-def _check_logo(data_url: str) -> str:
+def check_logo(data_url: str, max_bytes: int = MAX_LOGO_BYTES) -> str:
     """Only a real small PNG, JPEG or WebP picture is accepted: SVG is refused because it can carry scripts."""
     head, sep, body = data_url.partition(";base64,")
     mime = head.removeprefix("data:")
@@ -86,13 +86,13 @@ def _check_logo(data_url: str) -> str:
         raise BusinessRuleError("That picture could not be read", code="INVALID_LOGO") from None
     if not raw.startswith(_MAGIC[mime]) or (mime == "image/webp" and raw[8:12] != b"WEBP"):
         raise BusinessRuleError("That file is not a real picture of the type it claims", code="INVALID_LOGO")
-    if len(raw) > MAX_LOGO_BYTES:
-        raise BusinessRuleError("The picture is too large. Use one under 150 KB", code="LOGO_TOO_LARGE")
+    if len(raw) > max_bytes:
+        raise BusinessRuleError(f"The picture is too large. Use one under {max_bytes // 1000} KB", code="LOGO_TOO_LARGE")
     return data_url
 
 
 def set_logo(ctx: Ctx, data_url: str | None) -> dict[str, Any]:
-    value = _check_logo(data_url) if data_url else None
+    value = check_logo(data_url) if data_url else None
     p = tenancy.platform(ctx.settings)
     with transaction(ctx.conn):
         ctx.conn.execute(f"UPDATE {p}.companies SET logo = ? WHERE id = ?", (value, ctx.company_id))

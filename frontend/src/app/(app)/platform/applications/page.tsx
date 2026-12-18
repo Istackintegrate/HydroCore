@@ -9,7 +9,7 @@ import { useGet } from "@/lib/hooks";
 
 interface Application {
   id: number; company_name: string; rc_number: string; business_type: string; industry: string; address: string; city: string;
-  state: string; phone: string; website: string | null; tin: string | null; description: string; contact_name: string;
+  state: string; phone: string; website: string | null; tin: string | null; description: string; logo?: string | null; contact_name: string;
   contact_role: string; email: string; referral: string | null; status: "pending" | "approved" | "rejected";
   review_note: string | null; reviewed_at: string | null; created_at: string;
 }
@@ -71,7 +71,15 @@ export default function ApplicationsPage() {
         {list.error ? <ErrorNote error={list.error} onRetry={list.reload} /> : list.loading && !list.data ? <Spinner /> : !list.data?.items.length ? <Empty>No applications here.</Empty> : (
           <>
             <Table rows={list.data.items} rowKey={(a) => a.id} onRowClick={setOpen} columns={[
-              { header: "Company", cell: (a) => <span className="font-medium text-slate-900">{a.company_name}<span className="block text-xs font-normal text-slate-500">{a.rc_number}</span></span> },
+              { header: "Company", cell: (a) => (
+                <span className="flex items-center gap-2">
+                  {a.logo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={a.logo} alt="" className="h-8 w-8 shrink-0 rounded object-contain ring-1 ring-slate-200" />
+                  ) : null}
+                  <span className="font-medium text-slate-900">{a.company_name}<span className="block text-xs font-normal text-slate-500">{a.rc_number}</span></span>
+                </span>
+              ) },
               { header: "Applicant", cell: (a) => <span>{a.contact_name}<span className="block text-xs text-slate-500">{a.email}</span></span> },
               { header: "Location", cell: (a) => `${a.city}, ${a.state}` },
               { header: "Applied", cell: (a) => formatDateTime(a.created_at) },
@@ -86,6 +94,10 @@ export default function ApplicationsPage() {
         <Modal title={mode === "approve" ? `Approve ${open.company_name}?` : mode === "reject" ? `Reject ${open.company_name}?` : open.company_name} onClose={close}>
           {mode === "view" ? (
             <>
+              {open.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={open.logo} alt={`${open.company_name} logo`} className="mb-3 h-16 w-16 rounded-lg object-contain ring-1 ring-slate-200" />
+              ) : null}
               <dl className="divide-y divide-slate-100">
                 <Row label="Registration">{TYPE[open.business_type] ?? open.business_type}, {open.rc_number}</Row>
                 <Row label="Industry">{open.industry}</Row>

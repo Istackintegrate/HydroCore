@@ -104,3 +104,32 @@ def test_company_bank_account_is_all_or_nothing_and_validated(client: FlaskClien
     assert client.patch("/api/v1/company", headers=h, json=clear).get_json()["bank_name"] is None
     assert client.patch("/api/v1/company", headers=h, json={"bank_name": "GTBank"}).status_code == 422
     assert client.patch("/api/v1/company", headers=as_role("manager"), json=ok).status_code == 403
+
+
+def test_application_logo_becomes_the_company_logo_on_approval(client: FlaskClient,
+                                                               register: Callable[..., Any]) -> None:  # noqa: F811
+    resp = register("Logo Applicant Ltd", "aisha@applicant.test", logo=_PNG)
+    assert resp.status_code == 200, resp.get_json()
+    h = sign_in(client, "aisha@applicant.test")
+    assert client.get("/api/v1/company", headers=h).get_json()["logo"] == _PNG
+
+
+def test_application_without_a_logo_is_fine_and_the_owner_sees_the_logo(client: FlaskClient,
+                                                                       login: Callable[..., dict[str, str]],
+                                                                       make_user: Callable[..., Any]) -> None:
+    from tests.integration.test_tenancy import apply  # noqa: PLC0415
+    owner = login(make_user("admin", email="gatekeeper2@home.test"))
+    with_logo = apply(client, "Has Logo", "has@logo.test", logo=_PNG).get_json()["id"]
+    apply(client, "No Logo", "no@logo.test")
+    items = client.get("/api/v1/platform/applications", headers=owner).get_json()["items"]
+    assert {a["id"]: a["logo"] for a in items}[with_logo] == _PNG
+    assert sum(1 for a in items if a["logo"] is None) == 1
+
+
+def test_application_logo_is_checked(client: FlaskClient) -> None:
+    import base64
+    from tests.integration.test_tenancy import apply  # noqa: PLC0415
+    svg = "data:image/svg+xml;base64," + base64.b64encode(b"<svg onload='x'/>" + b"0" * 20).decode()
+    big = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"0" * 120_000).decode()
+    for bad in (svg, big, "data:image/png;base64,@@@@" + "A" * 40):
+        assert apply(client, "Bad Logo", "x@bad.test", logo=bad).status_code in (400, 422), bad[:30]

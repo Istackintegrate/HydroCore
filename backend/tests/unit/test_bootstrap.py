@@ -60,3 +60,31 @@ def test_password_policy():
 
 def test_password_not_in_settings_repr(settings):
     assert GOOD not in repr(_with(settings, "boss@example.com", GOOD))
+
+
+def _reset(settings, email, password):
+    return replace(settings, bootstrap_admin_email=email, bootstrap_admin_password=password, bootstrap_reset_password=True)
+
+
+def test_reset_gives_the_admin_a_new_password_unlocks_and_ends_sessions(settings, client, db):
+    assert bootstrap_admin(db, _with(settings, "boss@example.com", GOOD)) == "created"
+    old = client.post("/api/v1/auth/login", json={"email": "boss@example.com", "password": GOOD}).get_json()
+    user = users_repo.get_by_email(db, "boss@example.com")
+    users_repo.set_fields(db, user["id"], {"locked_until": "2999-01-01T00:00:00+00:00"})
+    new = "Another-Passw0rd-77"
+    assert bootstrap_admin(db, _reset(settings, "boss@example.com", new)) == "reset"
+    assert client.post("/api/v1/auth/login", json={"email": "boss@example.com", "password": GOOD}).status_code == 401
+    assert client.post("/api/v1/auth/login", json={"email": "boss@example.com", "password": new}).status_code == 200
+    assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {old['access_token']}"}).status_code == 401
+
+
+def test_reset_is_off_unless_the_switch_is_set(settings, db):
+    bootstrap_admin(db, _with(settings, "boss@example.com", GOOD))
+    assert bootstrap_admin(db, _with(settings, "boss@example.com", "Another-Passw0rd-77")) == "not_needed"
+
+
+def test_reset_refuses_a_non_admin_and_creates_a_missing_admin(settings, db, make_user):
+    make_user("viewer", email="v@example.com")
+    with pytest.raises(ConfigError):
+        bootstrap_admin(db, _reset(settings, "v@example.com", GOOD))
+    assert bootstrap_admin(db, _reset(settings, "new@example.com", GOOD)) == "created"

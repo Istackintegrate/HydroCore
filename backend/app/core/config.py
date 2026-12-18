@@ -40,6 +40,8 @@ class Settings:
     # One-time first-admin setup. The password is kept out of repr() so it never reaches logs.
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: str | None = field(default=None, repr=False)
+    # Recovery switch: set to "true" together with the two variables above to give that admin a new password.
+    bootstrap_reset_password: bool = False
     # Multi-company: platform bookkeeping schema and the name shown for the original (home) company.
     platform_schema: str = "platform"
     home_company_name: str = "Istack Integrated Solutions"
@@ -137,6 +139,7 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         db_schema=env.get("DB_SCHEMA") or None,
         bootstrap_admin_email=(env.get("BOOTSTRAP_ADMIN_EMAIL") or "").strip().lower() or None,
         bootstrap_admin_password=env.get("BOOTSTRAP_ADMIN_PASSWORD") or None,
+        bootstrap_reset_password=(env.get("BOOTSTRAP_RESET_PASSWORD") or "").strip().lower() == "true",
         platform_schema=platform_schema,
         home_company_name=(env.get("HOME_COMPANY_NAME") or "Istack Integrated Solutions").strip()[:120],
     )

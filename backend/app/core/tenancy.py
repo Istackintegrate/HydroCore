@@ -131,6 +131,7 @@ def ensure_platform(conn: Conn, settings: Settings) -> None:
             );
             CREATE UNIQUE INDEX IF NOT EXISTS applications_one_pending_per_email
                 ON {p}.applications (email) WHERE status = 'pending';
+            ALTER TABLE {p}.applications ADD COLUMN IF NOT EXISTS logo TEXT;
             CREATE TABLE IF NOT EXISTS {p}.wallets (
                 company_id BIGINT PRIMARY KEY REFERENCES {p}.companies (id) ON DELETE CASCADE,
                 code TEXT NOT NULL UNIQUE,
