@@ -45,4 +45,15 @@ describe("shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
     expect(screen.getByRole("button", { name: "Collapse sidebar" })).toBeInTheDocument();
   });
+
+  it("closes the phone menu when the person taps outside it, or presses Escape", () => {
+    render(<Shell>content</Shell>);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByTestId("menu-backdrop")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("menu-backdrop"));
+    expect(screen.queryByTestId("menu-backdrop")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("menu-backdrop")).toBeNull();
+  });
 });

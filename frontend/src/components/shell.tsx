@@ -196,6 +196,14 @@ export function Shell({ children }: { children: ReactNode }) {
     };
   }, [logout]);
 
+  // On a phone, Escape also closes the menu.
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [menu]);
+
   function toggleCollapsed() {
     try {
       window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "0" : "1");
@@ -274,8 +282,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="side-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">{renderNav(collapsed)}</div>
       </aside>
       {menu ? (
-        <div className="fixed inset-0 z-40 lg:hidden" onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
-          <div className="absolute inset-0 bg-slate-900/40" />
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div aria-hidden="true" data-testid="menu-backdrop" className="absolute inset-0 bg-slate-900/40" onClick={() => setMenu(false)} />
           <aside className="relative flex h-full w-64 flex-col overflow-hidden bg-gradient-to-b from-brand-900 to-brand-800 shadow-xl">
             <div className="flex h-14 shrink-0 items-center border-b border-white/10 px-5">
               <Logo light />
