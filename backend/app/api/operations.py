@@ -131,7 +131,7 @@ def record_return(ctx: Ctx, order_id: int, body: ReturnIn) -> dict[str, Any]:
 @endpoint(assistant_bp, "/ask", method="POST", permission="assistant:use", body=AskIn, response=AskOut,
           rate_limit=(20, 60), summary="Ask the business assistant; answers use only data you are allowed to see")
 def ask(ctx: Ctx, body: AskIn) -> dict[str, Any]:
-    return assistant_service.ask(ctx, body.question)
+    return assistant_service.ask(ctx, body.question, [t.model_dump() for t in body.history])
 
 
 @endpoint(analysis_bp, "/alerts/<int:alert_id>/analysis", method="POST", permission="security:read",

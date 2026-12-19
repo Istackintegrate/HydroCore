@@ -219,8 +219,14 @@ class OrderWithReturnsOut(OutModel):
     returns: list[ReturnOut]
 
 
+class ChatTurn(StrictModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=2000)
+
+
 class AskIn(StrictModel):
-    question: str = Field(min_length=3, max_length=500)
+    question: str = Field(min_length=1, max_length=500)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=10)  # earlier messages, so it can follow the chat
 
 
 class AskOut(OutModel):

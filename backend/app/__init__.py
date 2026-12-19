@@ -1,4 +1,4 @@
-"""WATERFLOW AI backend application factory."""
+"""HydroCore backend application factory."""
 
 from __future__ import annotations
 

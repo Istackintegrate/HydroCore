@@ -63,7 +63,7 @@ def build_openapi(routes: list[RouteSpec]) -> dict[str, Any]:
     }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "WATERFLOW AI API", "version": "1.0.0",
+        "info": {"title": "HydroCore API", "version": "1.0.0",
                  "description": "Sachet water factory ERP. Money is integer kobo; quantities are integers."},
         "paths": paths,
         "components": {"schemas": components,

@@ -131,7 +131,7 @@ def verify_totp(secret_b32: str, code: str, at: float | None = None) -> bool:
     return any(hmac.compare_digest(_hotp(secret_b32, step + drift), code) for drift in (-1, 0, 1))
 
 
-def totp_uri(secret_b32: str, account: str, issuer: str = "WATERFLOW AI") -> str:
+def totp_uri(secret_b32: str, account: str, issuer: str = "HydroCore") -> str:
     return (f"otpauth://totp/{quote(issuer)}:{quote(account)}"
             f"?secret={secret_b32}&issuer={quote(issuer)}&digits=6&period=30")
 
