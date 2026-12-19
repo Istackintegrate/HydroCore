@@ -26,7 +26,9 @@ html { color-scheme: light; scroll-behavior: smooth; }
 body { @apply bg-[#f5f7fb] text-slate-900 antialiased; font-feature-settings: "ss01", "cv11"; }
 h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
 ::selection { background: var(--color-brand-200); }
-:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+:focus-visible { outline: 2px solid #cbd5e1; outline-offset: 2px; }
+/* Fields show a thin soft grey ring instead of a coloured outline. */
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
 
 /* One entrance moment: stock bars fill once on load. */
 @keyframes stk-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }

@@ -132,7 +132,7 @@ export default function RegisterPage() {
               <Field label="Website or social page, if any" hint="Start with https://">{(id, d) => <Input id={id} aria-describedby={d} type="url" maxLength={200} value={f.website} onChange={set("website")} />}</Field>
             </div>
             <Field label="What does your company do, and what will you use HydroCore for?" hint="At least 20 characters.">
-              {(id, d) => <textarea id={id} aria-describedby={d} required maxLength={1000} rows={4} value={f.description} onChange={set("description")} className="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-500" />}
+              {(id, d) => <textarea id={id} aria-describedby={d} required maxLength={1000} rows={4} value={f.description} onChange={set("description")} className="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-slate-900 ring-1 ring-slate-300 focus:ring-1 focus:ring-slate-400" />}
             </Field>
             <LogoPicker value={logo} onChange={setLogo} />
           </fieldset>

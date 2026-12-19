@@ -136,19 +136,19 @@ export default function SellPage() {
               const out = left !== undefined && left <= 0;
               return (
                 <div key={p.id} className={`rounded-xl p-3 shadow-sm ring-1 ring-slate-200 ${qty ? "bg-brand-50/60" : "bg-white"} ${out ? "opacity-60" : ""}`}>
-                  <button type="button" disabled={out} onClick={() => setQty(p.id, qty + 1)} className="block w-full rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed" aria-label={`Add ${p.name}`}>
+                  <button type="button" disabled={out} onClick={() => setQty(p.id, qty + 1)} className="block w-full rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-slate-400 disabled:cursor-not-allowed" aria-label={`Add ${p.name}`}>
                     <p className="break-words text-sm font-semibold text-slate-900">{p.name}</p>
                     <p className="mt-0.5 text-sm text-slate-700">{formatKobo(p.price_per_bag_kobo)} <span className="text-xs text-slate-500">a bag</span></p>
                     <p className={`mt-0.5 text-xs ${out ? "text-red-600" : "text-slate-500"}`}>{left === undefined ? "\u00a0" : out ? "Out of stock" : `${left} in stock`}</p>
                   </button>
                   {qty ? (
                     <div className="mt-2 flex items-center justify-between rounded-lg bg-brand-50 p-1">
-                      <button type="button" aria-label={`One less ${p.name}`} onClick={() => setQty(p.id, qty - 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500">−</button>
+                      <button type="button" aria-label={`One less ${p.name}`} onClick={() => setQty(p.id, qty - 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-slate-400">−</button>
                       <QtyInput label={`Bags of ${p.name}`} value={qty} max={bags?.get(p.id)} onCommit={(n) => setQty(p.id, n)} />
-                      <button type="button" aria-label={`One more ${p.name}`} onClick={() => setQty(p.id, qty + 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-500">+</button>
+                      <button type="button" aria-label={`One more ${p.name}`} onClick={() => setQty(p.id, qty + 1)} className="h-9 w-9 rounded-md bg-white text-lg font-semibold text-brand-800 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-slate-400">+</button>
                     </div>
                   ) : (
-                    <button type="button" disabled={out} onClick={() => setQty(p.id, 1)} className="mt-2 w-full rounded-lg bg-brand-600 py-2 text-sm font-medium text-white outline-none hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:bg-slate-300">Add</button>
+                    <button type="button" disabled={out} onClick={() => setQty(p.id, 1)} className="mt-2 w-full rounded-lg bg-brand-600 py-2 text-sm font-medium text-white outline-none hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:bg-slate-300">Add</button>
                   )}
                 </div>
               );

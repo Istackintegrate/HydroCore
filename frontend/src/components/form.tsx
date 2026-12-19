@@ -123,7 +123,7 @@ export function FormModal({
                   </Select>
                 );
               if (f.type === "textarea")
-                return <textarea {...common} rows={3} onChange={(e) => set(e.target.value)} className="block w-full rounded-md border-0 px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-500" />;
+                return <textarea {...common} rows={3} onChange={(e) => set(e.target.value)} className="block w-full rounded-md border-0 px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-1 focus:ring-slate-400" />;
               return <Input {...common} type={f.type === "kobo" ? "text" : f.type === "number" ? "text" : f.type} inputMode={f.type === "number" ? "numeric" : f.type === "kobo" ? "decimal" : undefined} autoComplete={f.type === "password" ? "new-password" : "off"} onChange={(e) => set(e.target.value)} />;
             }}
           </Field>

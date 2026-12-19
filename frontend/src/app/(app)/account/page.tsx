@@ -52,7 +52,7 @@ export default function AccountPage() {
             <p className="break-all font-mono text-xs text-slate-700">Key: {enroll.secret}</p>
             <p>2. Enter the 6-digit code it shows. You will then sign in again with a code.</p>
             <div className="flex max-w-xs gap-2">
-              <input aria-label="6-digit code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="block w-full rounded-md border-0 px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-500" />
+              <input aria-label="6-digit code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="block w-full rounded-md border-0 px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-1 focus:ring-slate-400" />
               <Button onClick={confirm} disabled={code.length !== 6 || confirming}>{confirming ? "Checking…" : "Confirm"}</Button>
             </div>
           </div>

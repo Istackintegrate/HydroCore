@@ -113,7 +113,7 @@ function CompanyCard({ company, canEdit, onSaved }: { company: Company; canEdit:
           <Field label="State">{(id) => <Input id={id} maxLength={120} value={f.state} onChange={set("state")} readOnly={ro} />}</Field>
         </div>
         <Field label="About the business" hint="A line or two. Up to 500 characters.">
-          {(id, d) => <textarea id={id} aria-describedby={d} rows={3} maxLength={500} value={f.about} onChange={set("about")} readOnly={ro} className="block w-full rounded-md border-0 px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-2 focus:ring-brand-500" />}
+          {(id, d) => <textarea id={id} aria-describedby={d} rows={3} maxLength={500} value={f.about} onChange={set("about")} readOnly={ro} className="block w-full rounded-md border-0 px-3 py-2 text-sm ring-1 ring-slate-300 focus:ring-1 focus:ring-slate-400" />}
         </Field>
         <fieldset className="space-y-3 rounded-lg border border-slate-200 p-3" disabled={ro}>
           <legend className="px-1 text-sm font-medium text-slate-700">Your bank account</legend>
