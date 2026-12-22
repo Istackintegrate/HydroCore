@@ -94,9 +94,15 @@ def _company_row(ctx: Ctx, company_id: int) -> dict[str, Any]:
 def state_for(ctx: Ctx, company_id: int, *, grace_days: int | None = None) -> dict[str, Any]:
     c = _company_row(ctx, company_id)
     grace = settings_row(ctx)["grace_days"] if grace_days is None else grace_days
-    return {**compute_state(trial_ends_at=c["trial_ends_at"], paid_until=c["paid_until"],
-                            exempt=bool(c["is_home"] or c["demo"]), grace_days=int(grace)),
-            "plan_code": c["plan_code"], "trial_ends_at": c["trial_ends_at"], "paid_until": c["paid_until"],
+    trial = c["trial_ends_at"]
+    if c["demo"]:  # the demo shows prospects exactly what a customer sees: a trial that always has days left
+        trial = iso(utcnow() + timedelta(days=settings_row(ctx)["trial_days"]))
+    state = compute_state(trial_ends_at=trial, paid_until=c["paid_until"], exempt=bool(c["is_home"]),
+                          grace_days=int(grace))
+    if c["demo"]:
+        state["locked"] = False  # ...but a demo is never locked
+    return {**state,
+            "plan_code": c["plan_code"], "trial_ends_at": trial, "paid_until": c["paid_until"],
             "company_name": c["name"]}
 
 

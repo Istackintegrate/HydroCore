@@ -271,3 +271,15 @@ def test_company_list_shows_each_plan_state(client: FlaskClient, acme: dict[str,
     mine = next(c for c in items if c["id"] == acme["id"])
     assert mine["subscription_state"] == "trial" and mine["subscription_days_left"] >= 29
     assert next(c for c in items if c["is_home"])["subscription_state"] == "free"
+
+
+def test_demo_company_shows_a_trial_but_is_never_locked(client: FlaskClient, owner: dict[str, str], db: Any,
+                                                        settings: Settings) -> None:
+    demo = client.post("/api/v1/platform/demo", headers=owner).get_json()
+    h = sign_in(client, demo["email"], demo["password"])
+    s = status(client, h)
+    assert s["state"] == "trial" and s["days_left"] >= 29 and [p["code"] for p in s["plans"]]
+    set_dates(db, settings, demo["company_id"], trial=timedelta(days=-90), paid=None)
+    s = status(client, h)
+    assert s["state"] == "trial" and not s["locked"]
+    assert pay(client, h, ref="DEMO-1").status_code == 201
