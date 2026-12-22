@@ -10,7 +10,7 @@ from app.core.clock import iso, now_iso, utcnow
 from app.core.context import Ctx
 from app.core.db import transaction
 from app.core.errors import BusinessRuleError, Forbidden, NotFound
-from app.services import audit_service, company_service, security_service, wallet_service
+from app.services import audit_service, company_service, security_service, subscription_service, wallet_service
 
 
 def _owner_only(ctx: Ctx) -> None:
@@ -36,7 +36,10 @@ def _stats(ctx: Ctx, schema_name: str) -> dict[str, Any]:
 
 
 def _row(ctx: Ctx, c: tenancy.Company, balance_kobo: int = 0) -> dict[str, Any]:
-    return {"balance_kobo": balance_kobo, "id": c.id, "name": c.name, "slug": c.slug, "status": c.status, "is_home": c.is_home,
+    sub = subscription_service.state_for(ctx, c.id)
+    return {"subscription_state": sub["state"], "subscription_days_left": sub["days_left"],
+            "plan_code": sub["plan_code"], "subscription_ends_at": sub["ends_at"],
+            "balance_kobo": balance_kobo, "id": c.id, "name": c.name, "slug": c.slug, "status": c.status, "is_home": c.is_home,
             "created_at": c.created_at, "suspended_at": c.suspended_at, "suspended_reason": c.suspended_reason,
             **_stats(ctx, c.schema_name)}
 
@@ -53,7 +56,7 @@ def summary(ctx: Ctx) -> dict[str, Any]:
             "active": sum(1 for r in rows if r["status"] == "active"),
             "suspended": sum(1 for r in rows if r["status"] == "suspended"),
             "joined_last_30_days": sum(1 for r in rows if r["created_at"] >= since),
-            "users": total_users, **wallet_service.owner_totals(ctx)}
+            "users": total_users, **wallet_service.owner_totals(ctx), **subscription_service.owner_counts(ctx)}
 
 
 def list_companies(ctx: Ctx, *, page: int, page_size: int, search: str | None,

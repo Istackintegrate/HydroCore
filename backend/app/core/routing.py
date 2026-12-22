@@ -51,7 +51,9 @@ def build_ctx() -> Ctx:
 
 
 def _authenticate(ctx: Ctx) -> None:
-    from app.services import auth_service  # local import: services depend on core, not the reverse
+    from app.services import (
+        auth_service,  # local import: services depend on core, not the reverse
+    )
 
     header = request.headers.get("Authorization", "")
     scheme, _, token = header.partition(" ")
@@ -88,6 +90,19 @@ def _rate_limit(ctx: Ctx, name: str, limit: int, window: int) -> None:
         raise TooManyRequests("Too many requests. Slow down.", retry_after=retry)
 
 
+_SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# Signing in, paying and reading notifications must keep working when a company's subscription has run out.
+_ALWAYS_OPEN = frozenset({"auth", "subscription", "notifications"})
+
+
+def _require_subscription(ctx: Ctx) -> None:
+    from app.services import subscription_service
+
+    if subscription_service.is_locked(ctx):
+        raise Forbidden("Your subscription has ended. Renew it to record new work. Your data is safe.",
+                        code="SUBSCRIPTION_EXPIRED")
+
+
 def _parse_json_body(model: type[BaseModel]) -> BaseModel:
     if not request.is_json:
         raise AppError("Request body must be JSON", code="INVALID_CONTENT_TYPE")
@@ -121,6 +136,8 @@ def endpoint(bp: Blueprint, rule: str, *, method: str = "GET", permission: str, 
             if permission != PUBLIC:
                 _authenticate(ctx)
                 _authorize(ctx, permission)
+            if permission != PUBLIC and request.method not in _SAFE_METHODS and bp.name not in _ALWAYS_OPEN:
+                _require_subscription(ctx)
             if rate_limit is not None:
                 _rate_limit(ctx, f"{bp.name}.{fn.__name__}", *rate_limit)
             kwargs: dict[str, Any] = dict(path_params)

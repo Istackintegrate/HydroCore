@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 
 import { Logo, LogoMark } from "@/components/logo";
 import { NavIcon } from "@/components/nav-icons";
+import { SubscriptionBanner } from "@/components/subscription-banner";
 import { Badge, Button, Modal } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { formatDateTime, titleCase } from "@/lib/format";
@@ -307,6 +308,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Button>
           </div>
         </header>
+        <SubscriptionBanner />
         {!user.mfa_enabled && (can("users:manage") || can("security:manage")) ? (
           <div role="status" className="bg-amber-50 px-4 py-2 text-sm text-amber-800">
             Two-factor authentication is off for your account. <Link href="/account" className="font-medium underline">Turn it on</Link> to manage staff and security.

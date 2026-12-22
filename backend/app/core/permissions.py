@@ -45,6 +45,7 @@ PERMISSIONS: dict[str, str] = {
     "settings:manage": "Edit the company profile and settings",
     "payroll:view": "View staff pay records and payroll runs",
     "payroll:manage": "Add pay records and pay all staff from the company wallet",
+    "subscription:manage": "Choose a plan and tell HydroCore that the subscription has been paid",
     "platform:manage": "Platform owner only: view, suspend and reactivate every company on HydroCore",
 }
 
@@ -63,7 +64,7 @@ _READ_OPS = {
 ROLES: dict[str, tuple[str, frozenset[str]]] = {
     "admin": ("Full access including staff and security administration", frozenset(PERMISSIONS)),
     "manager": ("Runs operations and finance; no staff or security administration", frozenset(
-        p for p in PERMISSIONS if p not in {"users:manage", "security:manage", "platform:manage", "wallet:manage", "payroll:view", "payroll:manage", "settings:manage"}
+        p for p in PERMISSIONS if p not in {"users:manage", "security:manage", "platform:manage", "wallet:manage", "payroll:view", "payroll:manage", "settings:manage", "subscription:manage"}
     )),
     "storekeeper": ("Raw materials, receiving and stock control", frozenset(_READ_OPS | {
         "materials:write", "stock:issue", "stock:adjust", "procurement:receive", "procurement:write",

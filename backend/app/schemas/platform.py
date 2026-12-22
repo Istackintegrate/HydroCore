@@ -103,6 +103,10 @@ class CompanyOut(OutModel):
     admin_email: str | None
     admin_name: str | None
     balance_kobo: int = 0
+    subscription_state: str = "free"
+    subscription_days_left: int | None = None
+    plan_code: str | None = None
+    subscription_ends_at: str | None = None
 
 
 class CompanyPage(Page[CompanyOut]):
@@ -118,6 +122,7 @@ class PlatformSummaryOut(OutModel):
     users: int
     wallet_total_kobo: int = 0
     pending_wallet_requests: int = 0
+    pending_subscription_payments: int = 0
 
 
 class DemoOut(OutModel):

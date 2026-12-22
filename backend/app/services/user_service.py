@@ -12,7 +12,7 @@ from app.core.errors import BusinessRuleError, Conflict, NotFound
 from app.repositories import sessions as sessions_repo
 from app.repositories import users as users_repo
 from app.repositories.base import Row
-from app.services import audit_service, security_service
+from app.services import audit_service, security_service, subscription_service
 
 
 def _get_or_404(ctx: Ctx, user_id: int) -> Row:
@@ -33,6 +33,10 @@ def create_user(ctx: Ctx, *, email: str, full_name: str, password: str, role: st
                 department: str | None) -> Row:
     role_row = _role_or_422(ctx, role)
     password_hash = security.hash_password(password, ctx.settings.password_scrypt_n)
+    limit = subscription_service.plan_user_limit(ctx)
+    if limit is not None and int(ctx.conn.execute("SELECT COUNT(*) FROM users WHERE is_active = 1").fetchone()[0]) >= limit:
+        raise BusinessRuleError(f"Your plan allows {limit} staff accounts. Choose a bigger plan to add more.",
+                                code="PLAN_USER_LIMIT")
     with transaction(ctx.conn):
         if users_repo.get_by_email(ctx.conn, email) is not None:
             raise Conflict("A user with this email already exists", code="EMAIL_TAKEN")

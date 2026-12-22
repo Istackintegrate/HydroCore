@@ -13,7 +13,7 @@ from app.core.db import transaction
 from app.core.errors import BusinessRuleError, Conflict, NotFound
 from app.core.migrate import latest_version, migrate
 from app.repositories import users as users_repo
-from app.services import audit_service, security_service, settings_service
+from app.services import audit_service, security_service, settings_service, subscription_service
 
 APPLICATION_COLUMNS = ("id, company_name, rc_number, business_type, industry, address, city, state, phone, website, "
                        "tin, description, contact_name, contact_role, email, referral, logo, status, review_note, "
@@ -27,9 +27,9 @@ def _provision(ctx: Ctx, *, name: str, full_name: str, email: str, password_hash
     schema = tenancy.new_schema_name(s)
     home_schema = tenancy.safe_schema(s.db_schema or "public")
     row = ctx.conn.execute(
-        f"INSERT INTO {p}.companies (name, slug, schema_name, status, created_at) "
-        "VALUES (?, ?, ?, 'provisioning', ?) RETURNING id",
-        (name, tenancy.slugify(name), schema, now_iso())).fetchone()
+        f"INSERT INTO {p}.companies (name, slug, schema_name, status, created_at, trial_ends_at) "
+        f"VALUES (?, ?, ?, 'provisioning', ?, ?) RETURNING id",
+        (name, tenancy.slugify(name), schema, now_iso(), subscription_service.new_trial_end(ctx))).fetchone()
     assert row is not None
     company_id = int(row[0])
     try:

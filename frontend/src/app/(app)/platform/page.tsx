@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Pager, Select, Spinner, Stat, Table } from "@/components/ui";
@@ -7,15 +8,17 @@ import { ApiError, post, type Page } from "@/lib/api";
 import { CopyButton } from "@/components/copy-button";
 import { OwnerWalletModal } from "@/components/owner-wallet-modal";
 import { formatDateTime, formatKobo } from "@/lib/format";
+import { days, STATE_LABEL, STATE_TONE } from "@/lib/subscription";
 import { useGet } from "@/lib/hooks";
 
 interface Company {
   id: number; name: string; slug: string; status: "active" | "suspended"; is_home: boolean; created_at: string;
   suspended_at: string | null; suspended_reason: string | null; user_count: number; active_user_count: number;
   last_login_at: string | null; admin_email: string | null; admin_name: string | null; balance_kobo: number;
+  subscription_state: string; subscription_days_left: number | null; plan_code: string | null;
 }
 interface Demo { company_name: string; email: string; password: string }
-interface Summary { pending_applications: number; companies: number; active: number; suspended: number; joined_last_30_days: number; users: number; wallet_total_kobo: number; pending_wallet_requests: number }
+interface Summary { pending_applications: number; companies: number; active: number; suspended: number; joined_last_30_days: number; users: number; wallet_total_kobo: number; pending_wallet_requests: number; pending_subscription_payments: number }
 
 export default function PlatformPage() {
   const [page, setPage] = useState(1);
@@ -23,6 +26,7 @@ export default function PlatformPage() {
   const [status, setStatus] = useState("");
   const [target, setTarget] = useState<Company | null>(null);
   const [walletOf, setWalletOf] = useState<Company | null>(null);
+  const [gift, setGift] = useState<Company | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -73,6 +77,11 @@ export default function PlatformPage() {
         subtitle="Every company registered on HydroCore. Only you can see this page."
         actions={<Button variant="secondary" onClick={openDemo} disabled={demoBusy}>{demoBusy ? "Preparing demo…" : "See what customers get"}</Button>}
       />
+      {summary.data?.pending_subscription_payments ? (
+        <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {summary.data.pending_subscription_payments} subscription payment{summary.data.pending_subscription_payments === 1 ? " is" : "s are"} waiting. <Link href="/platform/subscriptions" className="font-medium underline">Review {summary.data.pending_subscription_payments === 1 ? "it" : "them"}</Link>
+        </p>
+      ) : null}
       {demoError ? <p role="alert" className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{demoError}</p> : null}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label="Waiting for review" value={summary.data?.pending_applications ?? "—"} tone={summary.data?.pending_applications ? "amber" : undefined} />
@@ -101,9 +110,11 @@ export default function PlatformPage() {
               { header: "Last sign-in", cell: (c) => (c.last_login_at ? formatDateTime(c.last_login_at) : "Never") },
               { header: "Wallet", align: "right", cell: (c) => <span className="font-medium text-slate-900">{formatKobo(c.balance_kobo)}</span> },
               { header: "Status", cell: (c) => <Badge tone={c.status === "active" ? "green" : "amber"}>{c.status === "active" ? "Active" : "Suspended"}</Badge> },
+              { header: "Plan", cell: (c) => <span><Badge tone={STATE_TONE[c.subscription_state as keyof typeof STATE_TONE] ?? "slate"}>{STATE_LABEL[c.subscription_state] ?? c.subscription_state}</Badge>{c.subscription_days_left !== null && c.subscription_state !== "free" ? <span className="block text-xs text-slate-500">{c.subscription_state === "expired" ? "Read-only" : `${days(c.subscription_days_left)} left`}</span> : null}</span> },
               { header: "", cell: (c) => (
                 <span className="flex gap-2">
                   <Button variant="secondary" onClick={() => setWalletOf(c)}>Wallet</Button>
+                  {c.is_home ? null : <Button variant="secondary" onClick={() => setGift(c)}>Give days</Button>}
                   {c.is_home ? null : <Button variant="secondary" onClick={() => setTarget(c)}>{c.status === "active" ? "Suspend" : "Reactivate"}</Button>}
                 </span>
               ) },
@@ -112,6 +123,7 @@ export default function PlatformPage() {
           </>
         )}
       </Card>
+      {gift ? <GiftDaysModal company={gift} onClose={() => setGift(null)} onDone={() => { setGift(null); list.reload(); }} /> : null}
       {walletOf ? <OwnerWalletModal company={walletOf} onClose={() => setWalletOf(null)} onChanged={() => { list.reload(); summary.reload(); }} /> : null}
       {demo ? (
         <Modal title="Demo company ready" onClose={() => setDemo(null)}>
@@ -147,5 +159,35 @@ export default function PlatformPage() {
         </Modal>
       ) : null}
     </>
+  );
+}
+
+function GiftDaysModal({ company, onClose, onDone }: { company: Company; onClose: () => void; onDone: () => void }) {
+  const [count, setCount] = useState("30");
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const n = Number(count);
+  async function save() {
+    setBusy(true); setError(null);
+    try {
+      await post(`subscription/admin/companies/${company.id}/extend`, { days: n, reason: why.trim() });
+      onDone();
+    } catch (e) { setError(e instanceof ApiError ? e.message : "Could not add the days."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Modal title={`Give ${company.name} extra days`} onClose={() => (busy ? undefined : onClose())}>
+      <p className="text-sm text-slate-600">The days are added after whatever the company already has. Use this for a gift, or for a payment made outside the app.</p>
+      <div className="mt-4 space-y-3">
+        <Field label="Days (1 to 365)">{(id) => <Input id={id} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/\D/g, ""))} />}</Field>
+        <Field label="Reason" hint="Kept in the audit log.">{(id, d) => <Input id={id} aria-describedby={d} maxLength={200} value={why} onChange={(e) => setWhy(e.target.value)} />}</Field>
+      </div>
+      {error ? <p role="alert" className="mt-3 text-sm text-red-600">{error}</p> : null}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button onClick={() => void save()} disabled={busy || !(n >= 1 && n <= 365) || why.trim().length < 3}>{busy ? "Saving…" : "Add days"}</Button>
+      </div>
+    </Modal>
   );
 }

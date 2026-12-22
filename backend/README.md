@@ -201,3 +201,25 @@ No payment provider is connected yet, so the run records the payment and produce
 ## Settings
 
 `PATCH /api/v1/auth/profile` (anyone signed in) changes your own name and department. `GET /api/v1/company` returns your company's profile; `PATCH /api/v1/company` (`settings:manage`, admins only) edits its name, phone, address, city, state, website and a short description.
+
+## Subscriptions
+
+Every new company gets a free trial (30 days by default). After that it pays per company, not per user, for a plan:
+Starter, Business or Pro. Prices, staff limits, the trial length, the grace period and the bank account companies pay
+into are all edited by the platform owner on the Subscriptions page; nothing is hard-coded. The default prices are
+Starter ₦10,000, Business ₦25,000 and Pro ₦50,000 a month, with a yearly price of ten months.
+
+How a payment works: the company chooses a plan and sends a bank transfer, then enters the transfer reference
+(`POST /api/v1/subscription/payments`). The amount comes from the plan on the server, never from the client. The platform
+owner confirms the money arrived (`/admin/payments/<id>/approve`), and the paid-until date moves forward from whatever
+the company already has, so paying during a trial loses no days.
+
+Access rules: trial or paid, then a grace period (default 7 days, everything works with a warning), then the company is
+read-only: every create, update or delete returns `403 SUBSCRIPTION_EXPIRED`, while reading, signing in, notifications
+and the Subscription page stay open so the company can always pay. The platform owner's workspace and demo companies
+are never charged or locked. A paid plan's staff limit is enforced when adding staff (`PLAN_USER_LIMIT`); trials have no
+limit. Companies that existed before this feature were given a fresh trial from the day it was added.
+
+Permissions: `subscription:manage` (company administrator) to pay; `platform:manage` for everything under `/admin`.
+Not built yet: a card or online payment gateway (payments are confirmed by hand), and reminder notifications before a
+plan ends (the banner in the app covers the last 7 days).

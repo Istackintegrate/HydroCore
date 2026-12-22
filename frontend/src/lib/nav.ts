@@ -11,7 +11,7 @@ export interface NavGroup {
 }
 
 export const NAV: NavGroup[] = [
-  { title: "Platform", items: [{ href: "/platform/applications", label: "Applications", any: ["platform:manage"] }, { href: "/platform", label: "Companies", any: ["platform:manage"] }, { href: "/platform/money", label: "Money requests", any: ["platform:manage"] }] },
+  { title: "Platform", items: [{ href: "/platform/applications", label: "Applications", any: ["platform:manage"] }, { href: "/platform", label: "Companies", any: ["platform:manage"] }, { href: "/platform/money", label: "Money requests", any: ["platform:manage"] }, { href: "/platform/subscriptions", label: "Subscriptions", any: ["platform:manage"] }] },
   { title: "Overview", items: [{ href: "/dashboard", label: "Dashboard", any: ["dashboard:read"] }, { href: "/assistant", label: "AI assistant", any: ["assistant:use"] }] },
   {
     title: "Stock",
@@ -55,6 +55,7 @@ export const NAV: NavGroup[] = [
       { href: "/security", label: "Security centre", any: ["security:read"] },
       { href: "/users", label: "Staff", any: ["users:read"] },
       { href: "/audit", label: "Audit log", any: ["audit:read"] },
+      { href: "/subscription", label: "Subscription", any: ["subscription:manage"] },
     ],
   },
   { title: "Account", items: [{ href: "/settings", label: "Settings", any: [] }] },
