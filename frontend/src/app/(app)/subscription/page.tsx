@@ -61,7 +61,8 @@ export default function SubscriptionPage() {
             </p>
             {s.state === "free" ? <p className="mt-1 text-sm text-brand-100">This workspace is never charged.</p> : (
               <p className="mt-1 text-sm text-brand-100" data-testid="plan-days">
-                {s.state === "expired" ? `Ended ${formatDate(s.ends_at)}. The account is read-only until you renew.`
+                {s.state === "restricted" ? `Limited to read-only by HydroCore${s.restricted_reason ? `: ${s.restricted_reason}` : ""}. Pay below, or contact support.`
+                  : s.state === "expired" ? `Ended ${formatDate(s.ends_at)}. The account is read-only until you renew.`
                   : s.state === "grace" ? `Ended ${formatDate(s.ends_at)}. ${days(s.days_left)} left to pay before it becomes read-only.`
                   : `${days(s.days_left)} left. Runs until ${formatDate(s.ends_at)}.`}
               </p>

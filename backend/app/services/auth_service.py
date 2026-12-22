@@ -194,6 +194,8 @@ def resolve_principal(ctx: Ctx, bearer_token: str) -> Principal:
     permissions = frozenset(users_repo.permissions_for_role(ctx.conn, user["role_id"]))
     if not company.is_home:
         permissions = frozenset(p for p in permissions if p not in PLATFORM_ONLY)
+    else:  # the platform owner runs the service; the owner's own workspace never pays
+        permissions = frozenset(p for p in permissions if p != "subscription:manage")
     return Principal(
         user_id=user["id"], email=user["email"], role=user["role"], permissions=permissions,
         session_id=family["id"], mfa=bool(family["mfa"]), company_id=company.id, is_platform=company.is_home,

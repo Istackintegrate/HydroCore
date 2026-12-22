@@ -22,6 +22,9 @@ export function SubscriptionBanner() {
   if (s.state === "grace") {
     return <div role="status" className="bg-amber-50 px-4 py-2 text-sm text-amber-800">Your plan has ended. You have {days(s.days_left)} left to pay before the account becomes read-only. {link}</div>;
   }
+  if (s.state === "restricted") {
+    return <div role="alert" className="bg-red-50 px-4 py-2 text-sm text-red-800">Your account has been limited to read-only by HydroCore{s.restricted_reason ? `: ${s.restricted_reason}` : "."} Your data is safe. {link}</div>;
+  }
   if (s.state === "expired") {
     return <div role="alert" className="bg-red-50 px-4 py-2 text-sm text-red-800">Your subscription has ended, so the account is read-only. Your data is safe. {link}</div>;
   }

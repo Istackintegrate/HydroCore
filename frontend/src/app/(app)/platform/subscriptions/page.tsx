@@ -4,11 +4,14 @@ import { useState } from "react";
 
 import { BankField } from "@/components/bank-field";
 import { MoneyField } from "@/components/wallet-parts";
-import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Pager, Select, Spinner, Table } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, Pager, Select, Spinner, Stat, Table } from "@/components/ui";
 import { ApiError, fieldErrors, patch, post, type Page } from "@/lib/api";
 import { formatDateTime, formatKobo, nairaToKobo, titleCase } from "@/lib/format";
 import { useGet } from "@/lib/hooks";
-import { PAY_TONE, type Plan, type SubPayment } from "@/lib/subscription";
+import { days, PAY_TONE, STATE_LABEL, STATE_TONE, type Plan, type SubPayment } from "@/lib/subscription";
+
+interface Counts { subscribed_companies: number; trial_companies: number; payment_due_companies: number; restricted_companies: number }
+interface Co { id: number; name: string; is_home: boolean; admin_email: string | null; plan_code: string | null; subscription_state: string; subscription_days_left: number | null; subscription_ends_at: string | null }
 
 interface Settings { bank_name: string | null; account_number: string | null; account_name: string | null; grace_days: number; trial_days: number }
 
@@ -26,6 +29,10 @@ export default function SubscriptionsAdminPage() {
   const list = useGet<Page<SubPayment>>("subscription/admin/payments", { page, page_size: 20, status });
   const plans = useGet<{ items: Plan[] }>("subscription/admin/plans");
   const settings = useGet<Settings>("subscription/admin/settings");
+  const counts = useGet<Counts>("platform/summary");
+  const [view, setView] = useState("");
+  const companies = useGet<Page<Co>>("platform/companies", { page: 1, page_size: 100 });
+  const rows = (companies.data?.items ?? []).filter((c) => !c.is_home && (!view || c.subscription_state === view));
 
   function close() { setTarget(null); setNote(""); setError(null); }
   async function confirm() {
@@ -45,6 +52,13 @@ export default function SubscriptionsAdminPage() {
       {s && !(s.bank_name && s.account_number) ? (
         <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Add the bank account companies should pay into. Until then they cannot choose a plan.</p>
       ) : null}
+
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Subscribed" value={counts.data?.subscribed_companies ?? "—"} sub="Paid and active" />
+        <Stat label="On free trial" value={counts.data?.trial_companies ?? "—"} />
+        <Stat label="Payment due" value={counts.data?.payment_due_companies ?? "—"} tone={counts.data?.payment_due_companies ? "amber" : undefined} sub="Trial or plan ended" />
+        <Stat label="Restricted" value={counts.data?.restricted_companies ?? "—"} tone={counts.data?.restricted_companies ? "red" : undefined} sub="Read-only" />
+      </div>
 
       <Card title="Payments to confirm" actions={
         <Select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="w-auto">
@@ -71,6 +85,24 @@ export default function SubscriptionsAdminPage() {
           </>
         )}
       </Card>
+
+      <div className="mt-5">
+        <Card title="Who has subscribed" actions={
+          <Select aria-label="Filter companies" value={view} onChange={(e) => setView(e.target.value)} className="w-auto">
+            <option value="">All companies</option><option value="active">Subscribed</option><option value="trial">On trial</option><option value="grace">Payment due</option><option value="expired">Expired</option><option value="restricted">Restricted</option>
+          </Select>
+        }>
+          {companies.error ? <ErrorNote error={companies.error} onRetry={companies.reload} /> : !companies.data ? <Spinner /> : !rows.length ? <Empty>No companies here.</Empty> : (
+            <Table rows={rows} rowKey={(c) => c.id} columns={[
+              { header: "Company", cell: (c) => <span className="font-medium text-slate-900">{c.name}{c.admin_email ? <span className="block text-xs font-normal text-slate-500">{c.admin_email}</span> : null}</span> },
+              { header: "Plan", cell: (c) => (c.plan_code ? titleCase(c.plan_code) : "—") },
+              { header: "Status", cell: (c) => <Badge tone={STATE_TONE[c.subscription_state as keyof typeof STATE_TONE] ?? "slate"}>{STATE_LABEL[c.subscription_state] ?? c.subscription_state}</Badge> },
+              { header: "Runs until", cell: (c) => <span>{c.subscription_ends_at ? formatDateTime(c.subscription_ends_at) : "—"}{c.subscription_days_left && ["trial", "active"].includes(c.subscription_state) ? <span className="block text-xs text-slate-500">{days(c.subscription_days_left)} left</span> : null}</span> },
+            ]} />
+          )}
+          <p className="mt-3 text-xs text-slate-500">To limit a company that has not paid, open Companies and choose Restrict.</p>
+        </Card>
+      </div>
 
       <div className="mt-5">
         <Card title="Plans and prices">

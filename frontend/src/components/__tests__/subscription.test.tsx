@@ -27,7 +27,7 @@ const PLANS = [
   { code: "pro", name: "Pro", monthly_kobo: 5_000_000, yearly_kobo: 50_000_000, max_users: null, perks: "Priority support", is_active: true },
 ];
 const base: Subscription = { state: "trial", locked: false, ends_at: "2027-01-20T00:00:00Z", days_left: 20, plan_code: null, trial_ends_at: null, paid_until: null, grace_days: 7, plans: PLANS,
-  bank: { bank_name: "GTBank", account_number: "0123456789", account_name: "Istack Ltd" }, pending_payments: 0 };
+  bank: { bank_name: "GTBank", account_number: "0123456789", account_name: "Istack Ltd" }, pending_payments: 0, restricted_reason: null };
 
 beforeEach(() => { sub = base; admin = true; path = "/dashboard"; post.mockReset().mockResolvedValue({}); });
 
@@ -53,6 +53,11 @@ describe("subscription banner", () => {
     sub = { ...base, state: "expired", locked: true, days_left: 0 };
     render(<SubscriptionBanner />);
     expect(screen.getByRole("alert")).toHaveTextContent("read-only");
+  });
+  it("explains a restriction set by HydroCore, with the reason", () => {
+    sub = { ...base, state: "restricted", locked: true, restricted_reason: "Subscription not paid" };
+    render(<SubscriptionBanner />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Subscription not paid");
   });
   it("does not show on the subscription page itself", () => {
     sub = { ...base, state: "expired", days_left: 0 }; path = "/subscription";

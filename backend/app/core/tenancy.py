@@ -179,6 +179,8 @@ def ensure_platform(conn: Conn, settings: Settings) -> None:
             ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS trial_ends_at TEXT;
             ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS paid_until TEXT;
             ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS plan_code TEXT;
+            ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS restricted_at TEXT;
+            ALTER TABLE {p}.companies ADD COLUMN IF NOT EXISTS restricted_reason TEXT;
             CREATE TABLE IF NOT EXISTS {p}.subscription_plans (
                 code TEXT PRIMARY KEY,
                 name TEXT NOT NULL,

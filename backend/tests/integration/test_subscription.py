@@ -86,7 +86,9 @@ def test_new_company_gets_a_thirty_day_trial(client: FlaskClient, acme: dict[str
 
 def test_platform_owner_workspace_is_never_charged(client: FlaskClient, owner: dict[str, str]) -> None:
     assert status(client, owner)["state"] == "free"
-    assert error_code(pay(client, owner)) == "NOT_BILLABLE"
+    assert pay(client, owner).status_code == 403  # the owner's own workspace has no way to pay
+    me = client.get("/api/v1/auth/me", headers=owner).get_json()
+    assert "subscription:manage" not in me["permissions"] and "platform:manage" in me["permissions"]
 
 
 def test_status_needs_sign_in(client: FlaskClient) -> None:
@@ -283,3 +285,43 @@ def test_demo_company_shows_a_trial_but_is_never_locked(client: FlaskClient, own
     s = status(client, h)
     assert s["state"] == "trial" and not s["locked"]
     assert pay(client, h, ref="DEMO-1").status_code == 201
+
+
+def test_owner_can_restrict_and_lift_a_company(client: FlaskClient, acme: dict[str, Any], owner: dict[str, str]) -> None:
+    url = f"{BASE}/admin/companies/{acme['id']}/restrict"
+    mat = {"sku": "R-1", "name": "Salt", "category": "other", "unit": "kg", "reorder_level": 1, "unit_cost_kobo": 100}
+    assert client.post("/api/v1/materials", headers=acme["h"], json=mat).status_code == 201
+    r = client.post(url, headers=owner, json={"restricted": True, "reason": "Unpaid"})
+    assert r.status_code == 200 and r.get_json()["state"] == "restricted" and r.get_json()["locked"]
+    s = status(client, acme["h"])
+    assert s["state"] == "restricted" and s["restricted_reason"] == "Unpaid"
+    blocked = client.post("/api/v1/materials", headers=acme["h"], json={**mat, "sku": "R-2"})
+    assert blocked.status_code == 403 and error_code(blocked) == "SUBSCRIPTION_EXPIRED"
+    assert client.get("/api/v1/materials", headers=acme["h"]).status_code == 200  # still readable
+    assert pay(client, acme["h"], ref="RESTR-1").status_code == 201  # and can still pay
+    assert client.post(url, headers=owner, json={"restricted": True}).status_code == 409
+    assert client.post(url, headers=owner, json={"restricted": False}).get_json()["state"] == "trial"
+    assert client.post("/api/v1/materials", headers=acme["h"], json={**mat, "sku": "R-3"}).status_code == 201
+    assert client.post(url, headers=owner, json={"restricted": False}).status_code == 409
+
+
+def test_restrict_rules(client: FlaskClient, acme: dict[str, Any], owner: dict[str, str]) -> None:
+    url = f"{BASE}/admin/companies/{acme['id']}/restrict"
+    assert client.post(url, headers=acme["h"], json={"restricted": True}).status_code == 403
+    assert client.post(url, headers=owner, json={"restricted": "yes"}).status_code == 422
+    assert client.post(url, headers=owner, json={"restricted": True, "x": 1}).status_code == 422
+    assert client.post(f"{BASE}/admin/companies/1/restrict", headers=owner, json={"restricted": True}).status_code == 422
+    assert client.post(f"{BASE}/admin/companies/9999/restrict", headers=owner, json={"restricted": True}).status_code == 404
+    demo = client.post("/api/v1/platform/demo", headers=owner).get_json()
+    assert client.post(f"{BASE}/admin/companies/{demo['company_id']}/restrict", headers=owner,
+                       json={"restricted": True}).status_code == 422
+
+
+def test_owner_summary_counts_who_has_paid(client: FlaskClient, register: Callable[..., Any],  # noqa: F811
+                                           owner: dict[str, str], db: Any, settings: Settings) -> None:
+    ids = {n: register(n, f"b@{n.lower()}.test").get_json()["company_id"] for n in ("Aaa", "Bbb", "Ccc", "Ddd")}
+    set_dates(db, settings, ids["Aaa"], trial=timedelta(days=-40), paid=timedelta(days=10), plan="pro")
+    set_dates(db, settings, ids["Ccc"], trial=timedelta(days=-40), paid=None)
+    client.post(f"{BASE}/admin/companies/{ids['Ddd']}/restrict", headers=owner, json={"restricted": True})
+    s = client.get("/api/v1/platform/summary", headers=owner).get_json()
+    assert (s["subscribed_companies"], s["trial_companies"], s["payment_due_companies"], s["restricted_companies"]) == (1, 1, 1, 1)

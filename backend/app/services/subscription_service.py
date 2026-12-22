@@ -63,11 +63,15 @@ def _plan(ctx: Ctx, code: str) -> dict[str, Any]:
     return {**dict(row), "is_active": bool(row["is_active"])}
 
 
-def compute_state(*, trial_ends_at: str | None, paid_until: str | None, exempt: bool, grace_days: int) -> dict[str, Any]:
+def compute_state(*, trial_ends_at: str | None, paid_until: str | None, exempt: bool, grace_days: int,
+                  restricted: bool = False) -> dict[str, Any]:
     """Pure function of the dates, so every rule can be tested without a clock."""
     if exempt:
         return {"state": "free", "ends_at": None, "days_left": None, "locked": False}
     now = utcnow()
+    if restricted:  # the platform owner limited this company by hand; dates no longer matter
+        ends = max((d for d in (trial_ends_at, paid_until) if d), default=None)
+        return {"state": "restricted", "ends_at": ends, "days_left": 0, "locked": True}
     ends = max((d for d in (trial_ends_at, paid_until) if d), default=None)
     if ends is None:
         return {"state": "expired", "ends_at": None, "days_left": 0, "locked": True}
@@ -84,7 +88,7 @@ def compute_state(*, trial_ends_at: str | None, paid_until: str | None, exempt: 
 
 def _company_row(ctx: Ctx, company_id: int) -> dict[str, Any]:
     row = ctx.conn.execute(
-        f"SELECT id, name, is_home, demo, trial_ends_at, paid_until, plan_code FROM {_p(ctx)}.companies WHERE id = ?",
+        f"SELECT id, name, is_home, demo, trial_ends_at, paid_until, plan_code, restricted_at, restricted_reason FROM {_p(ctx)}.companies WHERE id = ?",
         (company_id,)).fetchone()
     if not row:
         raise NotFound("Company not found")
@@ -98,11 +102,11 @@ def state_for(ctx: Ctx, company_id: int, *, grace_days: int | None = None) -> di
     if c["demo"]:  # the demo shows prospects exactly what a customer sees: a trial that always has days left
         trial = iso(utcnow() + timedelta(days=settings_row(ctx)["trial_days"]))
     state = compute_state(trial_ends_at=trial, paid_until=c["paid_until"], exempt=bool(c["is_home"]),
-                          grace_days=int(grace))
+                          grace_days=int(grace), restricted=bool(c["restricted_at"]) and not c["demo"])
     if c["demo"]:
         state["locked"] = False  # ...but a demo is never locked
     return {**state,
-            "plan_code": c["plan_code"], "trial_ends_at": trial, "paid_until": c["paid_until"],
+            "plan_code": c["plan_code"], "restricted_reason": c["restricted_reason"], "trial_ends_at": trial, "paid_until": c["paid_until"],
             "company_name": c["name"]}
 
 
@@ -298,8 +302,38 @@ def update_settings(ctx: Ctx, **fields: Any) -> dict[str, Any]:
     return settings_row(ctx)
 
 
+def restrict(ctx: Ctx, company_id: int, *, restricted: bool, reason: str | None) -> dict[str, Any]:
+    """Limit a company to read-only (for example, because it has not paid), or lift the limit."""
+    _owner_only(ctx)
+    p = _p(ctx)
+    with transaction(ctx.conn):
+        ctx.conn.execute(f"SELECT id FROM {p}.companies WHERE id = ? FOR UPDATE", (company_id,))
+        c = _company_row(ctx, company_id)
+        if c["is_home"] or c["demo"]:
+            raise BusinessRuleError("This workspace is never restricted", code="NOT_BILLABLE")
+        if restricted and c["restricted_at"]:
+            raise Conflict("This company is already restricted")
+        if not restricted and not c["restricted_at"]:
+            raise Conflict("This company is not restricted")
+        ctx.conn.execute(f"UPDATE {p}.companies SET restricted_at = ?, restricted_reason = ? WHERE id = ?",
+                         (now_iso() if restricted else None, reason if restricted else None, company_id))
+        audit_service.record(ctx, "subscription.restricted" if restricted else "subscription.unrestricted", "company",
+                             company_id, after={"reason": reason})
+    return state_for(ctx, company_id)
+
+
 def owner_counts(ctx: Ctx) -> dict[str, int]:
     p = _p(ctx)
     pending = int(ctx.conn.execute(f"SELECT COUNT(*) FROM {p}.subscription_payments WHERE status = 'pending'"
                                    ).fetchone()[0])
-    return {"pending_subscription_payments": pending}
+    grace = settings_row(ctx)["grace_days"]
+    counts = {"subscribed_companies": 0, "trial_companies": 0, "payment_due_companies": 0,
+              "restricted_companies": 0}
+    rows = ctx.conn.execute(f"SELECT id FROM {p}.companies WHERE NOT is_home AND NOT demo "
+                            "AND status <> 'provisioning'").fetchall()
+    for r in rows:
+        st = state_for(ctx, int(r["id"]), grace_days=grace)["state"]
+        key = {"active": "subscribed_companies", "trial": "trial_companies", "grace": "payment_due_companies",
+               "expired": "payment_due_companies", "restricted": "restricted_companies"}[st]
+        counts[key] += 1
+    return {"pending_subscription_payments": pending, **counts}

@@ -16,6 +16,7 @@ from app.schemas.subscription import (
     PaymentQuery,
     PlanOut,
     PlanUpdateIn,
+    RestrictIn,
     ReviewIn,
     SettingsIn,
     SettingsOut,
@@ -102,3 +103,10 @@ def get_settings(ctx: Ctx) -> dict[str, Any]:
           response=SettingsOut, rate_limit=(30, 600), summary="Change the payment account, trial length or grace period")
 def put_settings(ctx: Ctx, body: SettingsIn) -> dict[str, Any]:
     return svc.update_settings(ctx, **body.model_dump(exclude_unset=True))
+
+
+@endpoint(bp, "/admin/companies/<int:company_id>/restrict", method="POST", permission="platform:manage",
+          body=RestrictIn, response=CompanySubscriptionOut, rate_limit=(30, 600),
+          summary="Make a company read-only (for example when it has not paid), or lift that limit")
+def restrict(ctx: Ctx, company_id: int, body: RestrictIn) -> dict[str, Any]:
+    return svc.restrict(ctx, company_id, restricted=body.restricted, reason=body.reason)

@@ -221,5 +221,8 @@ are never charged or locked. A paid plan's staff limit is enforced when adding s
 limit. Companies that existed before this feature were given a fresh trial from the day it was added.
 
 Permissions: `subscription:manage` (company administrator) to pay; `platform:manage` for everything under `/admin`.
+The owner can also restrict a company by hand (`POST /admin/companies/<id>/restrict`), which makes it read-only exactly like an
+expired plan until the limit is lifted. The owner's workspace never holds `subscription:manage`, so it has no Subscription
+page; the platform summary counts subscribed, trial, payment-due and restricted companies.
 Not built yet: a card or online payment gateway (payments are confirmed by hand), and reminder notifications before a
 plan ends (the banner in the app covers the last 7 days).

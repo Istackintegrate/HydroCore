@@ -27,6 +27,7 @@ export default function PlatformPage() {
   const [target, setTarget] = useState<Company | null>(null);
   const [walletOf, setWalletOf] = useState<Company | null>(null);
   const [gift, setGift] = useState<Company | null>(null);
+  const [limit, setLimit] = useState<Company | null>(null);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -115,6 +116,7 @@ export default function PlatformPage() {
                 <span className="flex gap-2">
                   <Button variant="secondary" onClick={() => setWalletOf(c)}>Wallet</Button>
                   {c.is_home ? null : <Button variant="secondary" onClick={() => setGift(c)}>Give days</Button>}
+                  {c.is_home ? null : <Button variant="secondary" onClick={() => setLimit(c)}>{c.subscription_state === "restricted" ? "Lift limit" : "Restrict"}</Button>}
                   {c.is_home ? null : <Button variant="secondary" onClick={() => setTarget(c)}>{c.status === "active" ? "Suspend" : "Reactivate"}</Button>}
                 </span>
               ) },
@@ -123,6 +125,7 @@ export default function PlatformPage() {
           </>
         )}
       </Card>
+      {limit ? <RestrictModal company={limit} onClose={() => setLimit(null)} onDone={() => { setLimit(null); list.reload(); }} /> : null}
       {gift ? <GiftDaysModal company={gift} onClose={() => setGift(null)} onDone={() => { setGift(null); list.reload(); }} /> : null}
       {walletOf ? <OwnerWalletModal company={walletOf} onClose={() => setWalletOf(null)} onChanged={() => { list.reload(); summary.reload(); }} /> : null}
       {demo ? (
@@ -187,6 +190,39 @@ function GiftDaysModal({ company, onClose, onDone }: { company: Company; onClose
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button onClick={() => void save()} disabled={busy || !(n >= 1 && n <= 365) || why.trim().length < 3}>{busy ? "Saving…" : "Add days"}</Button>
+      </div>
+    </Modal>
+  );
+}
+
+function RestrictModal({ company, onClose, onDone }: { company: Company; onClose: () => void; onDone: () => void }) {
+  const lifting = company.subscription_state === "restricted";
+  const [why, setWhy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function save() {
+    setBusy(true); setError(null);
+    try {
+      await post(`subscription/admin/companies/${company.id}/restrict`, { restricted: !lifting, reason: why.trim() || undefined });
+      onDone();
+    } catch (e) { setError(e instanceof ApiError ? e.message : "Could not save."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Modal title={lifting ? `Lift the limit on ${company.name}?` : `Restrict ${company.name}?`} onClose={() => (busy ? undefined : onClose())}>
+      <p className="text-sm text-slate-600">
+        {lifting ? "The company can record new work again straight away."
+          : "The company becomes read-only. Staff can still sign in, see their data and pay, but cannot record anything new until you lift the limit or confirm a payment."}
+      </p>
+      {lifting ? null : (
+        <div className="mt-4">
+          <Field label="Reason (optional)" hint="Staff can see this.">{(id) => <Input id={id} maxLength={200} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="Subscription not paid" />}</Field>
+        </div>
+      )}
+      {error ? <p role="alert" className="mt-3 text-sm text-red-600">{error}</p> : null}
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button variant={lifting ? "primary" : "danger"} onClick={() => void save()} disabled={busy}>{busy ? "Saving…" : lifting ? "Lift limit" : "Restrict company"}</Button>
       </div>
     </Modal>
   );

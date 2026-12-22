@@ -2,11 +2,11 @@ export interface Plan {
   code: string; name: string; monthly_kobo: number; yearly_kobo: number; max_users: number | null; perks: string; is_active: boolean;
 }
 export interface Subscription {
-  state: "free" | "trial" | "active" | "grace" | "expired";
+  state: "free" | "trial" | "active" | "grace" | "expired" | "restricted";
   locked: boolean; ends_at: string | null; days_left: number | null; plan_code: string | null;
   trial_ends_at: string | null; paid_until: string | null; grace_days: number;
   plans: Plan[]; bank: { bank_name: string | null; account_number: string | null; account_name: string | null };
-  pending_payments: number;
+  pending_payments: number; restricted_reason: string | null;
 }
 export interface SubPayment {
   id: number; company_id: number; company_name: string; plan_code: string; period: "monthly" | "yearly"; amount_kobo: number;
@@ -14,8 +14,8 @@ export interface SubPayment {
   requested_by: string; created_at: string; reviewed_at: string | null; paid_until_after: string | null;
 }
 
-export const STATE_LABEL: Record<string, string> = { free: "Not charged", trial: "Free trial", active: "Active", grace: "Payment due", expired: "Expired" };
-export const STATE_TONE = { free: "slate", trial: "blue", active: "green", grace: "amber", expired: "red" } as const;
+export const STATE_LABEL: Record<string, string> = { free: "Not charged", trial: "Free trial", active: "Active", grace: "Payment due", expired: "Expired", restricted: "Restricted" };
+export const STATE_TONE = { free: "slate", trial: "blue", active: "green", grace: "amber", expired: "red", restricted: "red" } as const;
 export const PAY_TONE = { pending: "amber", approved: "green", rejected: "red", cancelled: "slate" } as const;
 
 export function days(n: number | null | undefined): string {

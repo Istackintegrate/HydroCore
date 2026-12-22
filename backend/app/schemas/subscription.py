@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, StrictBool
 
 from app.schemas.common import OutModel, Page, PageQuery, StrictModel
 
@@ -26,7 +26,7 @@ class BankOut(OutModel):
 
 
 class SubscriptionOut(OutModel):
-    state: Literal["free", "trial", "active", "grace", "expired"]
+    state: Literal["free", "trial", "active", "grace", "expired", "restricted"]
     locked: bool
     ends_at: str | None
     days_left: int | None
@@ -37,6 +37,7 @@ class SubscriptionOut(OutModel):
     plans: list[PlanOut]
     bank: BankOut
     pending_payments: int
+    restricted_reason: str | None = None
 
 
 class PaymentIn(StrictModel):
@@ -109,3 +110,8 @@ class SettingsOut(OutModel):
     account_name: str | None
     grace_days: int
     trial_days: int
+
+
+class RestrictIn(StrictModel):
+    restricted: StrictBool
+    reason: Annotated[str | None, Field(max_length=200)] = None

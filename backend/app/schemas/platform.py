@@ -123,6 +123,10 @@ class PlatformSummaryOut(OutModel):
     wallet_total_kobo: int = 0
     pending_wallet_requests: int = 0
     pending_subscription_payments: int = 0
+    subscribed_companies: int = 0
+    trial_companies: int = 0
+    payment_due_companies: int = 0
+    restricted_companies: int = 0
 
 
 class DemoOut(OutModel):
