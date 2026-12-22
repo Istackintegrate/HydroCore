@@ -29,14 +29,19 @@ def _role_or_422(ctx: Ctx, role: str) -> Row:
     return found
 
 
-def create_user(ctx: Ctx, *, email: str, full_name: str, password: str, role: str,
-                department: str | None) -> Row:
-    role_row = _role_or_422(ctx, role)
-    password_hash = security.hash_password(password, ctx.settings.password_scrypt_n)
+def _enforce_plan_limit(ctx: Ctx) -> None:
+    """A paid plan allows a fixed number of active staff accounts, counting the administrator."""
     limit = subscription_service.plan_user_limit(ctx)
     if limit is not None and int(ctx.conn.execute("SELECT COUNT(*) FROM users WHERE is_active = 1").fetchone()[0]) >= limit:
         raise BusinessRuleError(f"Your plan allows {limit} staff accounts. Choose a bigger plan to add more.",
                                 code="PLAN_USER_LIMIT")
+
+
+def create_user(ctx: Ctx, *, email: str, full_name: str, password: str, role: str,
+                department: str | None) -> Row:
+    role_row = _role_or_422(ctx, role)
+    password_hash = security.hash_password(password, ctx.settings.password_scrypt_n)
+    _enforce_plan_limit(ctx)
     with transaction(ctx.conn):
         if users_repo.get_by_email(ctx.conn, email) is not None:
             raise Conflict("A user with this email already exists", code="EMAIL_TAKEN")
@@ -87,6 +92,8 @@ def update_user(ctx: Ctx, user_id: int, changes: dict[str, Any]) -> Row:
                 raise BusinessRuleError("You cannot deactivate your own account", code="SELF_DEACTIVATION")
             if not changes["is_active"] and user["role"] == "admin" and users_repo.count_active_admins(ctx.conn) <= 1:
                 raise BusinessRuleError("The last active administrator cannot be deactivated", code="LAST_ADMIN")
+            if changes["is_active"]:
+                _enforce_plan_limit(ctx)  # reactivating someone adds to the headcount too
             updates["is_active"] = int(bool(changes["is_active"]))
             events.append(("user.deactivated" if not changes["is_active"] else "user.reactivated",
                            {"changed_by": principal.user_id}))

@@ -325,3 +325,37 @@ def test_owner_summary_counts_who_has_paid(client: FlaskClient, register: Callab
     client.post(f"{BASE}/admin/companies/{ids['Ddd']}/restrict", headers=owner, json={"restricted": True})
     s = client.get("/api/v1/platform/summary", headers=owner).get_json()
     assert (s["subscribed_companies"], s["trial_companies"], s["payment_due_companies"], s["restricted_companies"]) == (1, 1, 1, 1)
+
+
+def test_each_plan_caps_staff_and_cannot_be_dodged(client: FlaskClient, acme: dict[str, Any], db: Any,
+                                                   settings: Settings, owner: dict[str, str]) -> None:
+    h = acme["h"]
+
+    def add(n: int) -> Any:
+        return client.post("/api/v1/users", headers=h, json={"email": f"p{n}@acme.test", "full_name": f"Staff {n}",
+                                                            "password": "Passw0rd!Strong", "role": "viewer"})
+
+    for plan, cap in (("starter", 3), ("business", 10)):
+        set_dates(db, settings, acme["id"], trial=timedelta(days=-1), paid=timedelta(days=20), plan=plan)
+        listed = client.get("/api/v1/users", headers=h, query_string={"page_size": 100}).get_json()
+        active = sum(1 for u in listed["items"] if u["is_active"])
+        for n in range(active, cap):
+            assert add(100 * cap + n).status_code == 201, (plan, n)
+        over = add(100 * cap + 99)
+        assert over.status_code == 422 and error_code(over) == "PLAN_USER_LIMIT", plan
+    # deactivating then reactivating cannot go past the cap
+    users = client.get("/api/v1/users", headers=h, query_string={"page_size": 100}).get_json()["items"]
+    victim = next(u for u in users if u["email"].startswith("p"))
+    assert client.patch(f"/api/v1/users/{victim['id']}", headers=h, json={"is_active": False}).status_code == 200
+    assert add(777).status_code == 201  # the freed seat is used
+    back = client.patch(f"/api/v1/users/{victim['id']}", headers=h, json={"is_active": True})
+    assert back.status_code == 422 and error_code(back) == "PLAN_USER_LIMIT"
+
+
+def test_cannot_buy_a_plan_smaller_than_the_team(client: FlaskClient, acme: dict[str, Any]) -> None:
+    for n in range(1, 5):
+        client.post("/api/v1/users", headers=acme["h"], json={"email": f"t{n}@acme.test", "full_name": f"T {n}",
+                                                             "password": "Passw0rd!Strong", "role": "viewer"})
+    small = pay(client, acme["h"], "starter", ref="SMALL-1")
+    assert small.status_code == 422 and error_code(small) == "PLAN_TOO_SMALL"
+    assert pay(client, acme["h"], "business", ref="BIG-1").status_code == 201

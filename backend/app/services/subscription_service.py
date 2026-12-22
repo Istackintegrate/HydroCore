@@ -170,6 +170,12 @@ def submit_payment(ctx: Ctx, *, plan_code: str, period: str, reference: str) -> 
     if not plan["is_active"]:
         raise BusinessRuleError("That plan is no longer on offer", code="PLAN_UNAVAILABLE")
     amount = int(plan["monthly_kobo"] if period == "monthly" else plan["yearly_kobo"])
+    if plan["max_users"] is not None:
+        staff = int(ctx.conn.execute("SELECT COUNT(*) FROM users WHERE is_active = 1").fetchone()[0])
+        if staff > int(plan["max_users"]):
+            raise BusinessRuleError(
+                f"You have {staff} active staff accounts and {plan['name']} allows {plan['max_users']}. "
+                "Deactivate some staff or choose a bigger plan.", code="PLAN_TOO_SMALL")
     p = _p(ctx)
     with transaction(ctx.conn):
         ctx.conn.execute(f"SELECT id FROM {p}.companies WHERE id = ? FOR UPDATE", (ctx.company_id,))
